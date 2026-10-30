@@ -1,0 +1,180 @@
+// ===== Part 2/3 : web page =====
+const char PAGE_HTML[] PROGMEM = R"rawliteral(
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ESP Drone</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#0b1220;color:#e6edf7;font-family:system-ui,sans-serif;text-align:center;padding:70px 10px 40px;user-select:none;-webkit-user-select:none}
+#bar{position:fixed;top:0;left:0;right:0;z-index:9;background:#111c33;border-bottom:1px solid #26344f;padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+#dot{color:#ef4444}#bar.ok #dot{color:#22c55e}
+.btn{background:#1b2a47;color:#e6edf7;border:1px solid #2c3f66;border-radius:14px;padding:12px 14px;margin:4px;font-size:16px;touch-action:manipulation;cursor:pointer}
+.btn.on,.btn:active{background:#16a34a;border-color:#4ade80;color:#fff}
+.btn.red{background:#b91c1c;border-color:#f87171}
+.btn.big{padding:16px 20px;font-weight:bold}
+.pads{display:flex;justify-content:space-around;margin:14px 0}
+.pad{position:relative;width:160px;height:160px;border-radius:24px;background:#0f1a30;border:2px solid #2c3f66;touch-action:none}
+.knob{position:absolute;width:56px;height:56px;border-radius:50%;background:#38bdf8;left:52px;top:52px;pointer-events:none}
+.card{border:1px solid #26344f;border-radius:18px;padding:12px;margin:12px 0;background:#0d1628}
+.sm{font-size:13px;opacity:.85;margin:6px 0}
+img{width:100%;max-width:420px;border-radius:12px;background:#000;min-height:100px}
+input[type=number]{width:72px;padding:8px;margin:2px;border-radius:8px;border:1px solid #2c3f66;background:#0b1220;color:#fff}
+summary{cursor:pointer;font-weight:bold}
+</style>
+</head>
+<body>
+<div id="bar"><span><span id="dot">●</span> <span id="cs">Connect nahi</span></span><span id="st">DISARMED</span><span id="bat">B –</span><span id="alt">H –</span><span id="att">R– P–</span></div>
+<div id="msg" class="sm">Pehle props ke bina test karo. Phir connect karo.</div>
+
+<div><button class="btn" id="bBle">Connect BLE</button><button class="btn" id="bWifi">Connect WiFi</button></div>
+<div>
+  <button class="btn big" id="bArm">ARM</button>
+  <button class="btn big" id="bDis">DISARM</button>
+  <button class="btn big red" id="bKill">KILL</button>
+</div>
+<div>
+  <button class="btn" id="bAh">ALT HOLD</button>
+  <button class="btn" id="bLand">LAND</button>
+  <button class="btn" id="bT0">THR 0</button>
+</div>
+
+<div class="pads">
+  <div class="pad" id="padL"><div class="knob"></div></div>
+  <div class="pad" id="padR"><div class="knob"></div></div>
+</div>
+<div class="sm">Left pad: upar-neeche = throttle, left-right = yaw<br>Right pad: upar = aage, neeche = peeche, left/right = side</div>
+
+<div class="card">
+  <h3>📹 Drone camera</h3>
+  <img id="camImg" alt="camera">
+  <div><button class="btn" id="bCam">Camera ON/OFF</button></div>
+  <div class="sm">Camera sirf WiFi page (http://192.168.4.1) par chalta hai.</div>
+</div>
+
+<details class="card"><summary>PID tuning</summary>
+  <div class="sm">Roll/Pitch rate: P, I, D</div>
+  <input type="number" step="0.01" id="rp" value="0.6"><input type="number" step="0.01" id="ri" value="0.8"><input type="number" step="0.001" id="rd" value="0.003">
+  <div class="sm">Yaw rate: P, I, D</div>
+  <input type="number" step="0.01" id="yp" value="1.5"><input type="number" step="0.01" id="yi" value="0.5"><input type="number" step="0.001" id="yd" value="0">
+  <div class="sm">Angle P</div>
+  <input type="number" step="0.1" id="ka" value="4">
+  <div><button class="btn" id="bPid">Send</button><button class="btn" id="bSave">Save</button><button class="btn" id="bCal">Gyro CAL</button></div>
+</details>
+
+<details class="card"><summary>Motor test (PROPS HATAO!)</summary>
+  <div class="sm">Har button motor ko thodi der ghumata hai. Direction check karo.</div>
+  <button class="btn tst" data-i="1">M1 FR (CW)</button><button class="btn tst" data-i="2">M2 FL (CCW)</button>
+  <button class="btn tst" data-i="3">M3 RR (CCW)</button><button class="btn tst" data-i="4">M4 RL (CW)</button>
+</details>
+
+<script>
+const $=id=>document.getElementById(id);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+let dev=null,rx=null,tx=null,ws=null,connected=false,link='none',busy=0,nbuf='',wantWifi=false,queue=Promise.resolve();
+function msg(t){$('msg').textContent=t}
+function setConn(v,k){connected=v;link=v?k:'none';$('bar').classList.toggle('ok',v);$('cs').textContent=v?k.toUpperCase():'Connect nahi';$('bBle').classList.toggle('on',v&&k==='ble');$('bWifi').classList.toggle('on',v&&k==='wifi')}
+
+function sendRaw(line,drop){
+  if(!connected){msg('❌ Pehle Connect BLE ya WiFi dabao');return false}
+  if(link==='wifi'){if(ws&&ws.readyState===1){ws.send(line);return true}return false}
+  if(drop&&busy>2)return false;
+  const d=new TextEncoder().encode(line+'\n');busy++;
+  queue=queue.then(async()=>{
+    for(let i=0;i<d.length;i+=20){const c=d.slice(i,i+20);if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(c);else await rx.writeValue(c)}
+  }).catch(()=>{}).finally(()=>{busy--});
+  return true;
+}
+function parseIn(t){
+  nbuf+=t;let i;
+  while((i=nbuf.indexOf('\n'))>=0){
+    const l=nbuf.slice(0,i).trim();nbuf=nbuf.slice(i+1);
+    if(l[1]!==':')continue;const v=l.slice(2);
+    if(l[0]==='A'){const p=v.split(',');$('att').textContent='R'+p[0]+'° P'+p[1]+'°'}
+    else if(l[0]==='H'){$('alt').textContent='H '+v+' m'}
+    else if(l[0]==='B'){$('bat').textContent='B '+v+' V'}
+    else if(l[0]==='S'){const p=v.split(',');$('st').textContent=(p[0]==='1'?'ARMED':'DISARMED')+(p[2]==='1'?' ⚠LINK':'');$('st').style.color=p[0]==='1'?'#f87171':'#4ade80';$('bAh').classList.toggle('on',p[1]==='1')}
+    else if(l[0]==='E'){msg('⚠ '+v)}
+  }
+}
+async function openGatt(){
+  const s=await dev.gatt.connect();const svc=await s.getPrimaryService(UART);
+  rx=await svc.getCharacteristic(RXU);tx=await svc.getCharacteristic(TXU);
+  await tx.startNotifications();
+  tx.addEventListener('characteristicvaluechanged',e=>parseIn(new TextDecoder().decode(e.target.value)));
+  setConn(true,'ble');msg('✅ BLE connected');
+}
+async function connectBLE(){
+  if(!navigator.bluetooth){msg('❌ Web Bluetooth sirf https page + Android Chrome mein chalta hai');return}
+  try{
+    dev=await navigator.bluetooth.requestDevice({filters:[{services:[UART]},{namePrefix:'ESPDrone'}],optionalServices:[UART]});
+    dev.addEventListener('gattserverdisconnected',()=>{if(link==='ble')setConn(false);msg('⚠ BLE toota. Drone failsafe mein utar jayega')});
+    await openGatt();
+  }catch(e){msg('❌ '+e.message)}
+}
+function connectWifi(){
+  if(location.protocol!=='http:'){msg('WiFi ke liye phone ko ESP-Drone WiFi se jodo, phir http://192.168.4.1 kholo');return}
+  wantWifi=true;ws=new WebSocket('ws://'+location.hostname+':81/');
+  ws.onopen=()=>{setConn(true,'wifi');msg('✅ WiFi connected')};
+  ws.onmessage=e=>parseIn(String(e.data));
+  ws.onclose=()=>{if(link==='wifi')setConn(false);if(wantWifi)setTimeout(connectWifi,1500)};
+}
+$('bBle').onclick=connectBLE;$('bWifi').onclick=connectWifi;
+if(location.protocol==='http:'&&location.hostname&&location.hostname!=='localhost')connectWifi();
+
+/* ---- sticks ---- */
+function mkPad(id,springX,springY){
+  const el=$(id),k=el.firstElementChild,st={x:0,y:springY?0:-1};
+  const put=()=>{const w=el.clientWidth-56;k.style.left=((st.x+1)/2*w)+'px';k.style.top=((1-(st.y+1)/2)*w)+'px'};
+  const set=e=>{const r=el.getBoundingClientRect();
+    st.x=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
+    st.y=Math.max(-1,Math.min(1,1-((e.clientY-r.top)/r.height)*2));put()};
+  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);set(e)});
+  el.addEventListener('pointermove',e=>{if(e.buttons)set(e)});
+  const up=()=>{if(springX)st.x=0;if(springY)st.y=0;put()};
+  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+  st.put=put;put();return st;
+}
+const L=mkPad('padL',true,false),R=mkPad('padR',true,true);
+$('bT0').onclick=()=>{L.y=-1;L.put()};
+
+setInterval(()=>{
+  if(!connected)return;
+  const thr=Math.round((L.y+1)/2*1000),yaw=Math.round(L.x*500);
+  const roll=Math.round(R.x*500),pitch=-Math.round(R.y*500);   // stick upar = aage = nose neeche
+  sendRaw('C:'+thr+','+roll+','+pitch+','+yaw,true);
+},50);
+
+/* ---- buttons ---- */
+$('bArm').onclick=()=>sendRaw('ARM');
+$('bDis').onclick=()=>sendRaw('DISARM');
+$('bKill').onclick=()=>{L.y=-1;L.put();sendRaw('KILL')};
+$('bLand').onclick=()=>sendRaw('LAND');
+let ahOn=false;
+$('bAh').onclick=()=>{ahOn=!ahOn;sendRaw('AH:'+(ahOn?1:0))};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)sendRaw('LAND')});
+
+$('bPid').onclick=()=>{
+  sendRaw('PR:'+$('rp').value+','+$('ri').value+','+$('rd').value);
+  sendRaw('PY:'+$('yp').value+','+$('yi').value+','+$('yd').value);
+  sendRaw('PA:'+$('ka').value);msg('PID bheja (temporary). Save dabao to yaad rahega');
+};
+$('bSave').onclick=()=>sendRaw('SAVE');
+$('bCal').onclick=()=>{msg('Drone level rakho, calibration ho raha hai...');sendRaw('CAL')};
+document.querySelectorAll('.tst').forEach(b=>b.onclick=()=>sendRaw('T:'+b.dataset.i+':10'));
+
+/* ---- camera ---- */
+$('bCam').onclick=()=>{
+  if(location.protocol!=='http:'){msg('Camera sirf http://192.168.4.1 wale page par chalta hai');return}
+  const im=$('camImg');
+  if(im.dataset.on==='1'){im.removeAttribute('src');im.dataset.on='0';$('bCam').classList.remove('on')}
+  else{im.src='http://192.168.4.100:81/stream?'+Date.now();im.dataset.on='1';$('bCam').classList.add('on')}
+};
+$('camImg').onerror=()=>msg('Camera nahi mila. ESP32-CAM on hai aur WiFi se juda hai?');
+</script>
+</body>
+</html>
+)rawliteral";
