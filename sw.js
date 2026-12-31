@@ -1,4 +1,4 @@
-const CACHE_NAME = 'drone-studio-v1';
+const CACHE_NAME = 'drone-studio-v2';
 const APP_SHELL = [
   './',
   './index.html',

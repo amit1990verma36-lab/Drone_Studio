@@ -280,6 +280,31 @@ canvas#d3:active{cursor:grabbing}
 .check-line{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer}
 .check-line input{accent-color:var(--gold);width:15px;height:15px}
 .out-box{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{padding:5px 10px;border-radius:999px;font-size:11.5px;cursor:pointer;background:rgba(255,255,255,.04);border:1px solid var(--line);color:var(--muted)}
+.chip:hover{color:var(--gold-bright);border-color:var(--line-gold)}
+.prog{height:8px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:6px 0}
+.prog>div{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#b98d44,#edd090);transition:width .25s ease}
+.field-label{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:4px;font-variant-numeric:tabular-nums}
+.field-label strong{color:var(--gold-bright);font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.grid-rl{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:960px){.grid-rl{grid-template-columns:1.18fr .82fr;align-items:start}.grid-rl>.card+.card{margin-top:0}}
+canvas#rlSim{width:100%;max-width:540px;display:block;margin:0 auto;border-radius:14px;border:1px solid var(--line-gold);background:#070c14;aspect-ratio:4/3}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+@media(min-width:520px){.metrics{grid-template-columns:repeat(4,1fr)}}
+.metric{padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);text-align:center}
+.metric .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.metric .v{font-size:15px;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--gold-bright);margin-top:2px;font-variant-numeric:tabular-nums}
+.rl-chart{width:100%;height:112px;display:block;background:rgba(255,255,255,.02);border:1px solid var(--line);border-radius:12px}
+.q-table{width:100%;border-collapse:collapse;font-size:11.5px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.q-table th{color:var(--gold);text-align:left;padding:5px 4px;border-bottom:1px solid var(--line);font-size:10px;text-transform:uppercase}
+.q-table td{padding:5px 4px;border-bottom:1px solid rgba(255,255,255,.05)}
+.q-table tr.active-state{background:rgba(212,175,106,.16)}
+.act-pill{display:inline-block;padding:2px 6px;border-radius:6px;font-size:10.5px;font-weight:700;background:var(--gold-dim);border:1px solid var(--line-gold);color:var(--gold-bright)}
+.face-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 10px;margin-top:6px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:12.5px}
+video#cam{width:100%;max-width:440px;display:block;margin:8px auto;border-radius:12px;background:#05070b;border:1px solid var(--line);min-height:130px}
+input[type=password]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#0c1017;color:var(--ink);font-size:13px;outline:none;user-select:text;-webkit-user-select:text}
+input[type=password]:focus{border-color:var(--gold)}
 </style>
 </head>
 <body>
@@ -334,7 +359,9 @@ canvas#d3:active{cursor:grabbing}
   <!-- Tabs -->
   <nav class="tabs" role="tablist" aria-label="Drone console views">
     <button class="tab active" data-tab="flight" role="tab" type="button">Flight Deck</button>
-    <button class="tab" data-tab="fpv" role="tab" type="button">FPV &amp; HUD</button>
+    <button class="tab" data-tab="ai" role="tab" type="button">AI &amp; TF Brain</button>
+    <button class="tab" data-tab="rl" role="tab" type="button">RL Sim</button>
+    <button class="tab" data-tab="fpv" role="tab" type="button">FPV &amp; Vision</button>
     <button class="tab" data-tab="pid" role="tab" type="button">PID &amp; Cal</button>
     <button class="tab" data-tab="wiring" role="tab" type="button">Wiring &amp; 3D</button>
   </nav>
@@ -414,10 +441,149 @@ canvas#d3:active{cursor:grabbing}
         Desktop Keyboard: <code>W/S</code> Throttle • <code>A/D</code> Yaw • <code>Arrow Keys</code> Roll/Pitch • <code>Space</code> Instant KILL.
         <strong>ARM Safety:</strong> Throttle &gt; 8% hone par ARM block hota hai.
       </p>
+
+      <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px">
+        <span class="card-sub" style="text-transform:uppercase;letter-spacing:.08em;margin-right:4px">Smart Modes:</span>
+        <button class="btn sm" id="bVoice" type="button">Voice (hi-IN)</button>
+        <button class="btn sm" id="bGest" type="button">Gesture Cam</button>
+        <button class="btn sm" id="bTilt" type="button">Tilt Gyro</button>
+        <button class="btn sm" id="bTfQuick" type="button">TF Brain</button>
+        <button class="btn sm" id="bRlAssist" type="button">RL Hover Assist</button>
+      </div>
     </div>
   </section>
 
-  <!-- TAB 2: FPV & HUD -->
+  <!-- TAB 2: AI & TF BRAIN -->
+  <section class="panel" id="tab-ai">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Gemini AI Flight Co-Pilot</h2>
+            <div class="card-sub">All active Gemini 3 &amp; 4 models + Live API Model Fetch</div>
+          </div>
+        </div>
+        <div class="row-inline" style="margin-bottom:8px">
+          <input type="password" id="apikey" placeholder="Gemini API key (Google AI Studio)" autocomplete="off">
+          <button class="btn sm" id="bClrKey" type="button">Clear</button>
+        </div>
+        <div class="row-inline" style="margin-bottom:8px">
+          <select id="aiModel" aria-label="Gemini model">
+            <optgroup label="Gemini 3 — Fast &amp; Efficient (Best for Flight)">
+              <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest / Default)</option>
+              <option value="gemini-3.8-flash">gemini-3.8-flash (Smartest Flash)</option>
+              <option value="gemini-3.6-flash">gemini-3.6-flash (Balanced Workhorse)</option>
+              <option value="gemini-3.1-flash-lite">gemini-3.1-flash-lite (Ultra Light)</option>
+            </optgroup>
+            <optgroup label="Gemini 4 — Flagship Reasoning">
+              <option value="gemini-helium">gemini-helium (New GA)</option>
+              <option value="gemini-4-hydrogen">gemini-4-hydrogen (Fast Next-Gen)</option>
+              <option value="gemini-4-neon">gemini-4-neon (Balanced Flagship)</option>
+              <option value="gemini-4-carbon">gemini-4-carbon (Deep Reasoning)</option>
+            </optgroup>
+            <optgroup label="Live Fetched (From Your Key)" id="liveModelsOpt" style="display:none"></optgroup>
+          </select>
+          <button class="btn sm" id="bLoadModels" type="button" title="Fetch all models enabled on your API key">Refresh</button>
+        </div>
+        <input type="text" id="aiq" placeholder="Command: jaise '2 sec hover karo phir aage jao aur land'" style="margin-bottom:6px">
+        <div class="chips">
+          <button class="chip" data-q="2 second hover karo phir land karo" type="button">Hover + Land</button>
+          <button class="chip" data-q="thoda aage udo phir ruk jao" type="button">Forward + Hover</button>
+          <button class="chip" data-q="altitude hold on karke right jao" type="button">AltHold + Right</button>
+          <button class="chip" data-q="chhota square flight pattern banao aur ruko" type="button">Square Pattern</button>
+        </div>
+        <div class="btn-group" style="margin-top:8px">
+          <button class="btn gold sm" id="bAsk" type="button">AI Co-Pilot Chalao</button>
+          <button class="btn sm red" id="bAiStop" type="button">Cancel AI Cmds</button>
+        </div>
+        <div class="out-box" id="aiout">AI Co-Pilot ready. Real drone par AI commands sirf ARMED hone par chalte hain (auto-ARM nahi karta — safe!).</div>
+        <p class="sm-note">API key sirf is browser ke <code>localStorage</code> mein save hoti hai. <strong>Refresh</strong> dabane par Google API se aapki key ke saare active Gemini models list ho jaate hain.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">TensorFlow.js Flight Brain</h2>
+            <div class="card-sub">Imitation learning from your manual / Sim flights</div>
+          </div>
+        </div>
+        <div class="field-label"><span>Collected Flight Samples ([R, P, Alt, Thr] → Action)</span><strong id="tfcnt">0 / 30</strong></div>
+        <div class="prog"><div id="tfbar"></div></div>
+        <div class="btn-group" style="margin:10px 0">
+          <button class="btn gold sm" id="bTfTrain" type="button">Train TF Brain</button>
+          <button class="btn sm" id="bTf" type="button">TF Brain ON</button>
+          <button class="btn sm" id="bTfClr" type="button">Clear Samples</button>
+        </div>
+        <div class="out-box" id="tfout">Sim Mode ON karke ARMED flight chalao ya real drone se connect karke sticks move karo — samples auto-save honge!</div>
+        <p class="sm-note">Network: <code>4 inputs (Roll, Pitch, Alt, Thr) → Dense(16, ReLU) → Dense(5, Softmax)</code> predicting <code>Hover, Fwd, Back, Left, Right</code> completely on-device.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: ADVANCED DRONE RL SIMULATION -->
+  <section class="panel" id="tab-rl">
+    <div class="grid-rl">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">RL Auto-Hover &amp; Obstacle Arena</h2>
+            <div class="card-sub">27-state Q-Learning • Altitude band • Wind gusts • Moving obstacles</div>
+          </div>
+          <label class="check-line"><input type="checkbox" id="rlWind" checked>Wind Gusts</label>
+        </div>
+        <canvas id="rlSim"></canvas>
+        <div class="metrics">
+          <div class="metric"><div class="k">Episodes</div><div class="v" id="rlEp">0</div></div>
+          <div class="metric"><div class="k">Avg Reward</div><div class="v" id="rlRew">0.00</div></div>
+          <div class="metric"><div class="k">Crashes</div><div class="v" id="rlCr">0.0</div></div>
+          <div class="metric"><div class="k">Hover Lock</div><div class="v" id="rlAcc">0%</div></div>
+        </div>
+        <div class="btn-group" style="margin:8px 0">
+          <button class="btn gold sm" id="bRl500" type="button">Train 500</button>
+          <button class="btn sm" id="bRl2k" type="button">Train 2000</button>
+          <button class="btn sm" id="bRlWatch" type="button">Watch AI</button>
+          <button class="btn sm" id="bRlStep" type="button">Step</button>
+          <button class="btn sm" id="bRlReset" type="button">Reset AI</button>
+        </div>
+        <div style="margin:8px 0 10px">
+          <div class="field-label"><span>Simulation Speed</span><strong id="rlSpdv">Normal (70ms)</strong></div>
+          <input type="range" id="rlSpd" min="25" max="220" step="15" value="70">
+        </div>
+        <div class="btn-group">
+          <button class="btn sm" id="bRlSave" type="button">Save Q-Table</button>
+          <button class="btn sm" id="bRlLoad" type="button">Load Q-Table</button>
+          <button class="btn gold sm" id="bRlApply" type="button">Toggle Hover Assist</button>
+        </div>
+        <div class="out-box" id="rlOut">Train 500 ya Train 2000 dabao — quadcopter golden target altitude band mein wind gusts aur obstacles ke beech stable hover karna seekhega!</div>
+      </div>
+
+      <div class="card">
+        <div class="card-head" style="margin-bottom:8px">
+          <div>
+            <h2 class="card-title">Reward Learning Curve</h2>
+            <div class="card-sub">Mean step reward across training batches</div>
+          </div>
+        </div>
+        <svg class="rl-chart" id="rlChart" viewBox="0 0 360 112" preserveAspectRatio="none"></svg>
+
+        <div class="card-head" style="margin:12px 0 6px">
+          <div>
+            <h2 class="card-title">Learned Policy Summary</h2>
+            <div class="card-sub">Alt Error × Vertical Velocity (Clear vs Obstacle)</div>
+          </div>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="q-table">
+            <thead><tr><th>State (Alt / Vel)</th><th>Clear</th><th>Warn</th><th>Near</th></tr></thead>
+            <tbody id="rlBody"></tbody>
+          </table>
+        </div>
+        <p class="sm-note">Actions: <code>CLB</code> Climb • <code>HOV</code> Hover • <code>DSC</code> Descend • <code>EVD</code> Evade/Boost. Hover Assist on karne par Flight Deck (Sim/Armed) mein RL altitude control karta hai.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: FPV & VISION -->
   <section class="panel" id="tab-fpv">
     <div class="grid-2">
       <div class="card">
@@ -459,6 +625,30 @@ canvas#d3:active{cursor:grabbing}
           <button class="btn xs" id="bClrLog" type="button">Clear</button>
         </div>
         <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Face Greet &amp; Gesture Camera</h2>
+          <div class="card-sub">On-device face recognition + Hindi greeting • Shares camera safely with Gesture Cam</div>
+        </div>
+      </div>
+      <div class="grid-2" style="align-items:start">
+        <video id="cam" autoplay playsinline muted></video>
+        <div>
+          <div class="row-inline" style="margin-bottom:8px">
+            <input type="text" id="pname" placeholder="Pilot name (jaise Amit)">
+            <button class="btn sm" id="bAdd" type="button">Save Face</button>
+          </div>
+          <div class="btn-group">
+            <button class="btn gold sm" id="bFace" type="button">Face Greet ON</button>
+            <button class="btn sm" id="bClrFace" type="button">Delete All</button>
+          </div>
+          <div class="out-box" id="faceout">Face Greet ON dabao (Gesture Cam aur Face Greet safely ek hi stream share karte hain).</div>
+          <div id="faceList"></div>
+        </div>
       </div>
     </div>
   </section>
@@ -621,6 +811,7 @@ function openTab(id){
   document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
   document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+id));
   if(id==='wiring')resizeD3();
+  if(id==='rl'&&typeof resizeRl==='function')resizeRl();
 }
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
 
@@ -845,16 +1036,20 @@ setInterval(()=>{
   const isSim=$('simMode').checked;
   if(isSim){
     const simR=roll*0.06,simP=pitch*0.06;
+    curRoll=simR;curPitch=simP;curAlt=simAlt;
     updateHorizon(simR,simP);
+    if(isArmed&&typeof applyRlHoverAssist==='function')applyRlHoverAssist();
     if(isArmed&&thr>300)simAlt=Math.min(25,simAlt+(thr-450)*0.00025);
     else if(simAlt>0)simAlt=Math.max(0,simAlt-0.06);
     $('alt').textContent=`H ${simAlt.toFixed(1)}m`;$('hudAlt').textContent=`ALT ${simAlt.toFixed(1)}m`;
     $('hMode').textContent='SIM MODE';
     applyMotorMixer(thr,roll,pitch,yaw,isArmed);
+    if(isArmed&&typeof recordTfSample==='function')recordTfSample(roll,pitch,simAlt,thr);
   }else{
     $('hMode').textContent='ATTITUDE HUD';
     applyMotorMixer(thr,roll,pitch,yaw,isArmed||thr>20);
     if(connected)sendRaw(`C:${thr},${roll},${pitch},${yaw}`,true);
+    if(connected&&isArmed&&typeof recordTfSample==='function')recordTfSample(roll,pitch,curAlt||0,thr);
   }
 },50);
 
@@ -866,10 +1061,14 @@ function doArm(){
   if(sendRaw('ARM'))msg('ARM command bheja — alert rahein!','warn');
 }
 function doDisarm(){
+  if(typeof cancelCmds==='function')cancelCmds();
+  if(typeof stopSmartFlight==='function')stopSmartFlight();
   if($('simMode').checked){updateArmedUI(false,false);simAlt=0;msg('SIM DISARMED.');return}
   if(sendRaw('DISARM'))msg('DISARM command bheja.','ok');
 }
 function doKill(){
+  if(typeof cancelCmds==='function')cancelCmds();
+  if(typeof stopSmartFlight==='function')stopSmartFlight();
   L.y=-1;L.x=0;L.put();R.center();keysHeld.clear();
   if($('simMode').checked){updateArmedUI(false,false);simAlt=0;msg('SIM KILL — All motors cut!','err');return}
   sendRaw('KILL');
@@ -1072,11 +1271,490 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','12
   window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 }
 
-// Hash deep-links (#flight, #fpv, #pid, #wiring)
+/* ===== Shared Helpers for AI / Vision / Smart Modes ===== */
+const loaded={};
+function loadScript(u){return loaded[u]||(loaded[u]=new Promise((res,rej)=>{const s=document.createElement('script');s.src=u;s.onload=res;s.onerror=()=>{delete loaded[u];rej(new Error('script load fail'))};document.head.appendChild(s)}))}
+function loadJSON(key,fb,val){try{const raw=localStorage.getItem(key);if(!raw)return fb;const v=JSON.parse(raw);return(!val||val(v))?v:fb}catch(_){return fb}}
+function saveJSON(key,v){try{localStorage.setItem(key,JSON.stringify(v));return true}catch(_){return false}}
+let cmdRunId=0;
+function cancelCmds(){cmdRunId++}
+
+let rec=null,voiceOn=false,speaking=false;
+function speak(t){
+  if(!t||!window.speechSynthesis)return;
+  try{
+    const u=new SpeechSynthesisUtterance(t);u.lang='hi-IN';
+    if(voiceOn&&rec){speaking=true;try{rec.stop()}catch(_){}const r=()=>{speaking=false;if(voiceOn&&rec)try{rec.start()}catch(_){}};u.onend=r;u.onerror=r}
+    speechSynthesis.cancel();speechSynthesis.speak(u);
+  }catch(_){speaking=false}
+}
+
+const smartToggles=[];
+function mkSmart(id,group,onFn,offFn){
+  const b=$(id);let st=false;
+  const t={id,group,get:()=>st,set:async v=>{
+    if(v===st)return;
+    if(v){
+      if(group)for(const o of smartToggles)if(o.group===group&&o.id!==id&&o.get())await o.set(false);
+      const ok=await onFn();if(ok===false)return;st=true;
+    }else{st=false;await offFn()}
+    if(b)b.classList.toggle('on',st);
+  }};
+  smartToggles.push(t);if(b)b.addEventListener('click',()=>t.set(!st));return t;
+}
+function stopSmartFlight(){smartToggles.filter(t=>t.group==='fly'&&t.get()).forEach(t=>t.set(false))}
+
+/* ===== Safety-Gated Flight Command Runner (Voice & Gemini AI) ===== */
+async function holdStick(nx,ny,lx,ly,ms,myId){
+  const t0=Date.now();
+  while(Date.now()-t0<ms){
+    if(myId!==cmdRunId)return false;
+    if(lx!==null)L.x=lx;if(ly!==null)L.y=ly;
+    if(nx!==null)R.x=nx;if(ny!==null)R.y=ny;
+    L.put();R.put();
+    await sleep(60);
+  }
+  R.center();L.x=0;L.put();return myId===cmdRunId;
+}
+async function runFlightCmds(list){
+  if(!Array.isArray(list)||!list.length)return;
+  if(!$('simMode').checked&&(!connected||!isArmed)){
+    msg('AI Safety Lock: Real drone par command chalane se pehle Connect + ARM karein (ya Sim Mode ON karein).','warn');
+    return;
+  }
+  const myId=++cmdRunId;
+  for(const raw of list){
+    if(myId!==cmdRunId)break;
+    if(typeof raw!=='string')continue;
+    const [k,v]=raw.trim().toUpperCase().split(':');
+    const parsed=Number(v),ms=Number.isFinite(parsed)?Math.min(Math.max(parsed,150),3000):1000;
+    if(k==='FORWARD'){if(!await holdStick(0,0.65,0,null,ms,myId))break}
+    else if(k==='BACK'){if(!await holdStick(0,-0.65,0,null,ms,myId))break}
+    else if(k==='LEFT'){if(!await holdStick(-0.65,0,0,null,ms,myId))break}
+    else if(k==='RIGHT'){if(!await holdStick(0.65,0,0,null,ms,myId))break}
+    else if(k==='YAW_L'){if(!await holdStick(0,0,-0.6,null,ms,myId))break}
+    else if(k==='YAW_R'){if(!await holdStick(0,0,0.6,null,ms,myId))break}
+    else if(k==='UP'||k==='TAKEOFF'){if(!await holdStick(0,0,0,Math.min(1,Math.max(L.y+0.35,0.2)),ms,myId))break}
+    else if(k==='DOWN'){if(!await holdStick(0,0,0,Math.max(-1,L.y-0.35),ms,myId))break}
+    else if(k==='HOVER'||k==='STOP'){R.center();L.x=0;L.put();if(k==='HOVER')await holdStick(0,0,0,Math.max(L.y,0.05),ms,myId)}
+    else if(k==='HOLD_ON'){ahOn=true;$('bAh').classList.add('on');if(!$('simMode').checked)sendRaw('AH:1')}
+    else if(k==='HOLD_OFF'){ahOn=false;$('bAh').classList.remove('on');if(!$('simMode').checked)sendRaw('AH:0')}
+    else if(k==='LAND'){$('bLand').click();break}
+    else if(k==='DISARM'){doDisarm();break}
+    else if(k==='WAIT'){const t0=Date.now();while(Date.now()-t0<ms){if(myId!==cmdRunId)break;await sleep(100)}}
+  }
+}
+
+/* ===== Voice Control (hi-IN) ===== */
+const FATAL_VOICE=new Set(['not-allowed','service-not-allowed','audio-capture']);
+const tVoice=mkSmart('bVoice',null,()=>{
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){msg('Voice is browser mein support nahi (HTTPS Chrome chahiye).','warn');return false}
+  try{
+    rec=new SR();rec.lang='hi-IN';rec.continuous=true;rec.interimResults=false;
+    rec.onresult=e=>{
+      const t=e.results[e.results.length-1][0].transcript.toLowerCase();
+      msg('Voice: "'+t+'"');
+      const map=[
+        [/kill|band karo|emergency/,()=>doKill()],
+        [/land|utaro|उतारो/,()=>$('bLand').click()],
+        [/disarm/,()=>doDisarm()],
+        [/hover|ruk|रुको|stop/,()=>{cancelCmds();runFlightCmds(['STOP'])}],
+        [/aage|आगे|forward/,()=>{cancelCmds();runFlightCmds(['FORWARD:900'])}],
+        [/peeche|पीछे|back/,()=>{cancelCmds();runFlightCmds(['BACK:900'])}],
+        [/left|baay|बाएं/,()=>{cancelCmds();runFlightCmds(['LEFT:800'])}],
+        [/right|daay|दाएं/,()=>{cancelCmds();runFlightCmds(['RIGHT:800'])}],
+        [/upar|ऊपर|up|takeoff/,()=>{cancelCmds();runFlightCmds(['UP:900'])}],
+        [/neeche|नीचे|down/,()=>{cancelCmds();runFlightCmds(['DOWN:900'])}],
+        [/hold on/,()=>runFlightCmds(['HOLD_ON'])],
+        [/hold off/,()=>runFlightCmds(['HOLD_OFF'])]
+      ];
+      for(const [re,fn] of map)if(re.test(t)){fn();break}
+    };
+    rec.onend=()=>{if(voiceOn&&!speaking)try{rec.start()}catch(_){}};
+    rec.onerror=e=>{msg('Voice error: '+e.error,'warn');if(FATAL_VOICE.has(e.error)&&voiceOn)tVoice.set(false)};
+    voiceOn=true;speaking=false;rec.start();
+    msg('Voice ON: aage, peeche, left, right, upar, neeche, hover, land, kill','ok');
+  }catch(e){voiceOn=false;rec=null;msg('Voice error: '+e.message,'err');return false}
+},()=>{voiceOn=false;speaking=false;if(rec){try{rec.stop()}catch(_){}rec=null}});
+
+/* ===== Tilt Gyro ===== */
+let n0=null,lastTilt=0;
+function onTilt(e){
+  const now=Date.now();if(now-lastTilt<90)return;lastTilt=now;
+  if(e.beta==null||e.gamma==null)return;
+  if(n0===null)n0={b:e.beta,g:e.gamma};
+  const db=e.beta-n0.b,dg=e.gamma-n0.g;
+  R.x=Math.max(-1,Math.min(1,Math.abs(dg)<6?0:dg/30));
+  R.y=Math.max(-1,Math.min(1,Math.abs(db)<6?0:-db/30));
+  R.put();
+}
+mkSmart('bTilt','fly',async()=>{
+  if(!('DeviceOrientationEvent' in window)){msg('Orientation sensor nahi mila.','warn');return false}
+  try{if(DeviceOrientationEvent.requestPermission&&await DeviceOrientationEvent.requestPermission()!=='granted')return false}catch(_){return false}
+  n0=null;window.addEventListener('deviceorientation',onTilt);
+  msg('Tilt Gyro ON — Phone jhuka kar Roll/Pitch control karein.','ok');
+},()=>{window.removeEventListener('deviceorientation',onTilt);R.center()});
+
+/* ===== Shared Camera + MediaPipe Gesture + Face Greet ===== */
+const cam=$('cam');let faceBusyAdd=false;
+async function getCam(){if(!navigator.mediaDevices)throw new Error('Camera ke liye HTTPS chahiye');if(!cam.srcObject){cam.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'}});await cam.play()}}
+function releaseCam(){if(cam.srcObject){cam.srcObject.getTracks().forEach(t=>{try{t.stop()}catch(_){}});cam.srcObject=null}}
+function maybeReleaseCam(){if(!tGest.get()&&!tFace.get()&&!faceBusyAdd)releaseCam()}
+
+let hand=null,gTimer=null,gBusy=false;
+const tGest=mkSmart('bGest','fly',async()=>{
+  try{
+    msg('Gesture model load ho raha hai...');await getCam();
+    if(!hand){
+      const V=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs');
+      const fs=await V.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+      hand=await V.HandLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task'},runningMode:'VIDEO',numHands:1});
+    }
+    gTimer=setInterval(()=>{
+      if(gBusy||!cam.srcObject||cam.readyState<2)return;gBusy=true;
+      try{
+        const r=hand.detectForVideo(cam,performance.now());
+        if(r.landmarks&&r.landmarks[0]){
+          const Lnd=r.landmarks[0];let n=0;
+          [[8,6],[12,10],[16,14],[20,18]].forEach(([t,p])=>{if(Lnd[t].y<Lnd[p].y)n++});
+          if(n===0){R.center()}
+          else if(n===1){R.x=0;R.y=0.6;R.put()}
+          else if(n===2){R.x=0;R.y=-0.6;R.put()}
+          else if(n===3){R.x=-0.6;R.y=0;R.put()}
+          else if(n===4){R.x=0.6;R.y=0;R.put()}
+        }
+      }catch(_){}finally{gBusy=false}
+    },200);
+    msg('Gesture ON: 0=Hover, 1=Fwd, 2=Back, 3=Left, 4=Right','ok');
+  }catch(e){maybeReleaseCam();msg('Gesture error: '+e.message,'err');return false}
+},()=>{clearInterval(gTimer);gTimer=null;gBusy=false;R.center();setTimeout(maybeReleaseCam,0)});
+
+const validFaces=a=>Array.isArray(a)&&a.every(f=>f&&typeof f.name==='string'&&Array.isArray(f.d)&&f.d.length===128);
+let faces=loadJSON('droneFaces',[],validFaces),faceReady=false,fTimer=null,fBusy=false,lastGreet={};
+const FACE_URL='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+function renderFaces(){
+  const el=$('faceList');el.innerHTML='';
+  faces.forEach((f,i)=>{
+    const row=document.createElement('div');row.className='face-item';
+    const sp=document.createElement('span');sp.textContent=f.name;
+    const del=document.createElement('button');del.className='btn xs';del.type='button';del.textContent='Hatao';
+    del.addEventListener('click',()=>{faces.splice(i,1);saveJSON('droneFaces',faces);renderFaces()});
+    row.appendChild(sp);row.appendChild(del);el.appendChild(row);
+  });
+}
+async function loadFace(){if(faceReady)return;await loadScript('https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js');await faceapi.nets.tinyFaceDetector.loadFromUri(FACE_URL);await faceapi.nets.faceLandmark68Net.loadFromUri(FACE_URL);await faceapi.nets.faceRecognitionNet.loadFromUri(FACE_URL);faceReady=true}
+const detectFace=()=>faceapi.detectSingleFace(cam,new faceapi.TinyFaceDetectorOptions()).withFaceLandmarks().withFaceDescriptor();
+const tFace=mkSmart('bFace',null,async()=>{
+  try{
+    $('faceout').textContent='Camera + Face model load ho raha hai...';await getCam();await loadFace();
+    fTimer=setInterval(async()=>{
+      if(fBusy||!cam.srcObject||cam.readyState<2)return;fBusy=true;
+      try{
+        const r=await detectFace();if(!r){$('faceout').textContent='Chehra nahi dikha';return}
+        let bestF=null,bd=9;for(const f of faces){const d=faceapi.euclideanDistance(r.descriptor,new Float32Array(f.d));if(d<bd){bd=d;bestF=f}}
+        if(bestF&&bd<0.5){$('faceout').textContent=`Pilot: ${bestF.name} (${(1-bd).toFixed(2)})`;const now=Date.now();if(!lastGreet[bestF.name]||now-lastGreet[bestF.name]>15000){lastGreet[bestF.name]=now;speak('Welcome Captain '+bestF.name+'!')}}
+        else $('faceout').textContent='Anjaan chehra';
+      }catch(_){}finally{fBusy=false}
+    },900);
+  }catch(e){maybeReleaseCam();$('faceout').textContent='Face error: '+e.message;return false}
+},()=>{clearInterval(fTimer);fTimer=null;fBusy=false;$('faceout').textContent='Face Greet band';setTimeout(maybeReleaseCam,0)});
+$('bAdd').addEventListener('click',async()=>{
+  const n=$('pname').value.trim();if(!n){$('faceout').textContent='Pehle pilot naam likho';return}
+  faceBusyAdd=true;try{await getCam();await loadFace();const r=await detectFace();if(!r){$('faceout').textContent='Chehra nahi dikha';return}faces.push({name:n,d:Array.from(r.descriptor)});saveJSON('droneFaces',faces);renderFaces();$('faceout').textContent='Saved pilot: '+n}
+  catch(e){$('faceout').textContent='Error: '+e.message}finally{faceBusyAdd=false;maybeReleaseCam()}
+});
+$('bClrFace').addEventListener('click',()=>{faces=[];saveJSON('droneFaces',faces);renderFaces();$('faceout').textContent='Sab faces clear ho gaye.'});
+renderFaces();
+
+/* ===== TensorFlow.js Local Flight Brain (4 inputs -> 5 flight actions) ===== */
+const validTf=a=>Array.isArray(a)&&a.every(s=>s&&Array.isArray(s.x)&&s.x.length===4&&Number.isInteger(s.y)&&s.y>=0&&s.y<=4);
+let tfSamples=loadJSON('droneTfSamples',[],validTf),tfDirty=0,tfModel=null,tfTimer=null,tfTraining=false,lastRecTs=0;
+function updateTfUI(){const n=tfSamples.length;$('tfcnt').textContent=`${n} / 30`;$('tfbar').style.width=Math.min(100,Math.round(n/30*100))+'%'}
+function persistTf(force=false){if(force||tfDirty>=10){saveJSON('droneTfSamples',tfSamples);tfDirty=0}}
+updateTfUI();
+window.addEventListener('pagehide',()=>{if(tfDirty>0)persistTf(true)});
+
+function recordTfSample(roll,pitch,alt,thr){
+  if(tTf.get()||Date.now()-lastRecTs<180)return;
+  lastRecTs=Date.now();
+  let y=0; // 0=Hover, 1=Fwd, 2=Back, 3=Left, 4=Right
+  if(Math.abs(pitch)>=Math.abs(roll)&&Math.abs(pitch)>90)y=pitch<0?1:2;
+  else if(Math.abs(roll)>90)y=roll<0?3:4;
+  tfSamples.push({x:[roll/500,pitch/500,Math.min(25,alt)/25,thr/1000],y});
+  if(tfSamples.length>2000)tfSamples.shift();
+  tfDirty++;updateTfUI();persistTf(false);
+}
+$('bTfClr').addEventListener('click',()=>{tfSamples=[];tfDirty=0;saveJSON('droneTfSamples',tfSamples);updateTfUI();$('tfout').textContent='TF samples clear ho gaye.'});
+$('bTfTrain').addEventListener('click',async()=>{
+  if(tfTraining)return;
+  if(tfSamples.length<30){$('tfout').textContent=`Data kam hai (${tfSamples.length}/30). Sim Mode ya real flight mein ARM karke sticks chalao.`;return}
+  tfTraining=true;$('bTfTrain').disabled=true;let xs=null,ys=null;
+  try{
+    $('tfout').textContent='TensorFlow.js load ho raha hai...';
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+    persistTf(true);
+    xs=tf.tensor2d(tfSamples.map(s=>s.x));
+    ys=tf.oneHot(tf.tensor1d(tfSamples.map(s=>s.y),'int32'),5);
+    if(tfModel){tfModel.dispose();tfModel=null}
+    tfModel=tf.sequential();
+    tfModel.add(tf.layers.dense({units:16,activation:'relu',inputShape:[4]}));
+    tfModel.add(tf.layers.dense({units:5,activation:'softmax'}));
+    tfModel.compile({optimizer:tf.train.adam(0.04),loss:'categoricalCrossentropy'});
+    await tfModel.fit(xs,ys,{epochs:60,shuffle:true,callbacks:{onEpochEnd:(e,l)=>{$('tfout').textContent=`Training ${e+1}/60 • loss ${l.loss.toFixed(3)}`}}});
+    await tfModel.save('localstorage://drone-tf-brain');
+    $('tfout').textContent=`TF Flight Brain trained (${tfSamples.length} samples). Ab "TF Brain ON" dabao.`;
+  }catch(e){$('tfout').textContent='TF error: '+e.message}
+  finally{if(xs)xs.dispose();if(ys)ys.dispose();tfTraining=false;$('bTfTrain').disabled=false}
+});
+const TF_ACTS=['HOVER','FWD','BACK','LEFT','RIGHT'];
+const tTf=mkSmart('bTf','fly',async()=>{
+  if(!$('simMode').checked&&!connected){$('tfout').textContent='Pehle Connect BLE/WiFi ya Sim Mode ON karo.';return false}
+  try{
+    await loadScript('https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js');
+    if(!tfModel)tfModel=await tf.loadLayersModel('localstorage://drone-tf-brain');
+  }catch(_){$('tfout').textContent='Pehle Train TF Brain dabayein.';return false}
+  $('bTfQuick').classList.add('on');
+  tfTimer=setInterval(()=>{
+    if(!tfModel||(!isArmed&&!$('simMode').checked))return;
+    const thr=Math.round((L.y+1)/2*1000);
+    const a=tf.tidy(()=>tfModel.predict(tf.tensor2d([[curRoll/500,curPitch/500,Math.min(25,curAlt||0)/25,thr/1000]])).argMax(1).dataSync()[0]);
+    if(a===0)R.center();else if(a===1){R.x=0;R.y=0.5}else if(a===2){R.x=0;R.y=-0.5}else if(a===3){R.x=-0.5;R.y=0}else{R.x=0.5;R.y=0}
+    R.put();$('tfout').textContent=`Live TF Predict: ${TF_ACTS[a]} (Alt ${(curAlt||0).toFixed(1)}m)`;
+  },220);
+  $('tfout').textContent='TF Flight Brain active.';
+},()=>{clearInterval(tfTimer);tfTimer=null;$('bTfQuick').classList.remove('on');R.center()});
+$('bTfQuick').addEventListener('click',()=>tTf.set(!tTf.get()));
+
+/* ===== Gemini AI Flight Co-Pilot (ALL Gemini 3 & 4 Models + Live API Fetch) ===== */
+const DEFAULT_MODEL='gemini-3.5-flash-lite';
+try{$('apikey').value=localStorage.getItem('droneGeminiKey')||''}catch(_){}
+try{const sm=localStorage.getItem('droneGeminiModel');if(sm&&[...$('aiModel').options].some(o=>o.value===sm))$('aiModel').value=sm;else $('aiModel').value=DEFAULT_MODEL}catch(_){}
+$('aiModel').addEventListener('change',()=>{try{localStorage.setItem('droneGeminiModel',$('aiModel').value)}catch(_){}});
+$('bClrKey').addEventListener('click',()=>{$('apikey').value='';try{localStorage.removeItem('droneGeminiKey')}catch(_){}$('aiout').textContent='API key clear ho gayi.'});
+$('bAiStop').addEventListener('click',()=>{cancelCmds();R.center();L.x=0;L.put();$('aiout').textContent='AI command sequence cancelled.'});
+document.querySelectorAll('.chip[data-q]').forEach(c=>c.addEventListener('click',()=>{$('aiq').value=c.dataset.q}));
+
+$('bLoadModels').addEventListener('click',async()=>{
+  const key=$('apikey').value.trim();if(!key){$('aiout').textContent='Models fetch karne ke liye pehle API key likho.';return}
+  $('bLoadModels').disabled=true;$('aiout').textContent='Google API se active models fetch ho rahe hain...';
+  try{
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`);
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    const gen=(j.models||[]).filter(m=>Array.isArray(m.supportedGenerationMethods)&&m.supportedGenerationMethods.includes('generateContent')).map(m=>m.name.replace(/^models\//,''));
+    const grp=$('liveModelsOpt');grp.innerHTML='';
+    const existing=new Set([...$('aiModel').options].map(o=>o.value));
+    let added=0;
+    gen.sort().forEach(id=>{if(!existing.has(id)){const opt=document.createElement('option');opt.value=id;opt.textContent=id+' (Live)';grp.appendChild(opt);added++}});
+    grp.style.display=added?'':'none';
+    $('aiout').textContent=`Live fetch done: ${gen.length} active models mile (${added} naye dropdown mein add hue).`;
+  }catch(e){$('aiout').textContent='Model fetch error: '+e.message}
+  finally{$('bLoadModels').disabled=false}
+});
+
+$('bAsk').addEventListener('click',async()=>{
+  const key=$('apikey').value.trim(),text=$('aiq').value.trim(),model=$('aiModel').value||DEFAULT_MODEL;
+  if(!key||!text){$('aiout').textContent='API key aur flight command dono likho.';return}
+  try{localStorage.setItem('droneGeminiKey',key)}catch(_){}
+  $('bAsk').disabled=true;$('aiout').textContent=`Soch raha hoon (${model})...`;
+  const sys='Tum ESP32 Quadcopter Drone ke AI Flight Co-Pilot ho. Sirf valid JSON do: {"say":"chhota Hinglish jawab","cmds":[...]}. cmds mein sirf ye strings: "TAKEOFF:ms","HOVER:ms","FORWARD:ms","BACK:ms","LEFT:ms","RIGHT:ms","YAW_L:ms","YAW_R:ms","UP:ms","DOWN:ms","WAIT:ms" (ms 150-3000), "HOLD_ON","HOLD_OFF","STOP","LAND","DISARM". Safety ke liye kabhi ARM mat return karo.';
+  try{
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({systemInstruction:{parts:[{text:sys}]},contents:[{role:'user',parts:[{text}]}],generationConfig:{responseMimeType:'application/json'}})
+    });
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    const txt=j.candidates?.[0]?.content?.parts?.[0]?.text;if(!txt)throw new Error('Empty AI response');
+    const out=JSON.parse(txt);
+    $('aiout').textContent='AI Co-Pilot: '+(out.say||'ok');speak(out.say||'');
+    await runFlightCmds(Array.isArray(out.cmds)?out.cmds:[]);
+  }catch(e){$('aiout').textContent='AI error: '+e.message}
+  finally{$('bAsk').disabled=false}
+});
+
+/* ===== ADVANCED DRONE RL AUTO-HOVER & OBSTACLE Q-LEARNING (27 states × 4 actions) ===== */
+const rlC=$('rlSim'),rlX=rlC.getContext('2d');
+let rlW=480,rlH=360;rlC.width=rlW;rlC.height=rlH;
+const RL_ACTS=['CLB','HOV','DSC','EVD']; // 0=Climb, 1=Hover, 2=Descend, 3=Evade/Boost
+const validRlQ=a=>Array.isArray(a)&&a.length===27&&a.every(r=>Array.isArray(r)&&r.length===4&&r.every(Number.isFinite));
+let rlQ=loadJSON('droneRlQ',null,validRlQ)||Array.from({length:27},()=>[0,0,0,0]);
+let rlEp=0,rlHist=[],rlTraining=false,rlTimer=null,rlAssistOn=false;
+let dr={y:0.25,vy:0,target:0.58,obsX:1.1,obsY:0.56,wind:0,trail:[],crash:false,inBand:0,steps:0};
+
+const rlBest=r=>{let bi=0;for(let i=1;i<r.length;i++)if(r[i]>r[bi])bi=i;return bi};
+function rlState(s){
+  const err=s.y-s.target;
+  const ae=err<-0.09?0:(err>0.09?2:1); // 0=Low, 1=OK, 2=High
+  const ve=s.vy<-0.015?0:(s.vy>0.015?2:1); // 0=Down, 1=Still, 2=Up
+  const closeY=Math.abs(s.y-s.obsY)<0.16;
+  const ob=(closeY&&s.obsX>0.05&&s.obsX<0.32)?2:((closeY&&s.obsX>=0.32&&s.obsX<0.58)?1:0);
+  return ae*9+ve*3+ob;
+}
+function resetDr(){
+  dr={y:0.2+Math.random()*0.6,vy:(Math.random()-0.5)*0.03,target:0.52,obsX:1.1,obsY:0.35+Math.random()*0.38,wind:0,trail:[],crash:false,inBand:0,steps:0};
+}
+function stepDr(s,a,useWind){
+  const net=[0.012,0.0,-0.012,0.024][a];
+  s.wind=useWind?(Math.sin(s.steps*0.18)*0.002+(Math.random()-0.5)*0.003):0;
+  s.vy=Math.max(-0.07,Math.min(0.07,s.vy*0.72+net+s.wind));
+  s.y+=s.vy;
+  s.obsX-=0.024;
+  if(s.obsX<-0.15){s.obsX=1.15;s.obsY=0.28+Math.random()*0.48}
+  s.steps++;s.crash=false;
+  const hitObs=s.obsX>0.12&&s.obsX<0.28&&Math.abs(s.y-s.obsY)<0.10;
+  if(s.y<=0.04||s.y>=0.96||hitObs){
+    s.crash=true;s.y=Math.max(0.05,Math.min(0.95,s.y));s.vy=0;return -6;
+  }
+  const err=s.y-s.target,dist=Math.abs(err);
+  const wrongWay=(err>0.08&&(a===0||a===3))||(err<-0.08&&a===2)?-0.6:0;
+  if(dist<0.09){s.inBand++;return 2.0-(a===3?0.5:0)-Math.abs(s.vy)*4}
+  if(dist<0.18)return 0.7+wrongWay-Math.abs(s.vy)*2;
+  return -dist*2.6+wrongWay;
+}
+function resizeRl(){
+  const r=rlC.getBoundingClientRect();if(!r.width)return;
+  rlW=480;rlH=360;rlC.width=rlW;rlC.height=rlH;drawRl();
+}
+function drawRl(){
+  rlX.clearRect(0,0,rlW,rlH);
+  // Sky gradient
+  const grad=rlX.createLinearGradient(0,0,0,rlH);
+  grad.addColorStop(0,'#091224');grad.addColorStop(1,'#10192b');
+  rlX.fillStyle=grad;rlX.fillRect(0,0,rlW,rlH);
+  // Target hover band
+  const ty=rlH*(1-dr.target),bh=rlH*0.18;
+  rlX.fillStyle='rgba(212,175,106,0.14)';rlX.fillRect(0,ty-bh/2,rlW,bh);
+  rlX.strokeStyle='rgba(237,208,144,0.65)';rlX.setLineDash([6,4]);rlX.beginPath();rlX.moveTo(0,ty);rlX.lineTo(rlW,ty);rlX.stroke();rlX.setLineDash([]);
+  rlX.fillStyle='#edd090';rlX.font='bold 10px monospace';rlX.fillText('TARGET HOVER ALT',10,ty-bh/2-5);
+  // Ground pad
+  rlX.fillStyle='#1f2937';rlX.fillRect(0,rlH-18,rlW,18);
+  rlX.fillStyle='#d4af6a';rlX.fillRect(72,rlH-20,66,4);
+  // Moving obstacle pillar
+  const ox=dr.obsX*rlW,oy=rlH*(1-dr.obsY);
+  rlX.fillStyle='rgba(239,68,68,0.8)';rlX.beginPath();rlX.roundRect(ox-16,oy-24,32,48,6);rlX.fill();
+  rlX.strokeStyle='#fca5a5';rlX.lineWidth=1.5;rlX.stroke();
+  rlX.fillStyle='#fff';rlX.font='bold 9px monospace';rlX.textAlign='center';rlX.fillText('OBS',ox,oy+3);rlX.textAlign='left';
+  // Breadcrumb trail
+  if(dr.trail.length>1){
+    for(let i=1;i<dr.trail.length;i++){
+      rlX.strokeStyle=`rgba(237,208,144,${(i/dr.trail.length*0.65).toFixed(2)})`;
+      rlX.lineWidth=2;rlX.beginPath();
+      rlX.moveTo(105-(dr.trail.length-i+1)*3,rlH*(1-dr.trail[i-1]));
+      rlX.lineTo(105-(dr.trail.length-i)*3,rlH*(1-dr.trail[i]));rlX.stroke();
+    }
+  }
+  // Quadcopter side silhouette + rotor glow
+  const qx=105,qy=rlH*(1-dr.y);
+  rlX.save();rlX.translate(qx,qy);rlX.rotate(Math.max(-0.25,Math.min(0.25,dr.vy*-5)));
+  // Thrust plumes
+  rlX.fillStyle=dr.crash?'rgba(239,68,68,0.75)':'rgba(56,189,248,0.45)';
+  rlX.beginPath();rlX.moveTo(-22,4);rlX.lineTo(-14,18);rlX.lineTo(-6,4);rlX.fill();
+  rlX.beginPath();rlX.moveTo(6,4);rlX.lineTo(14,18);rlX.lineTo(22,4);rlX.fill();
+  // Frame & canopy
+  rlX.fillStyle=dr.crash?'#ef4444':'#edd090';rlX.beginPath();rlX.roundRect(-24,-5,48,9,4);rlX.fill();
+  rlX.fillStyle='#38bdf8';rlX.beginPath();rlX.arc(0,-5,6,Math.PI,0);rlX.fill();
+  // Spinning blade blurs
+  rlX.strokeStyle='rgba(255,255,255,0.85)';rlX.lineWidth=2;
+  rlX.beginPath();rlX.moveTo(-30,-8);rlX.lineTo(-4,-8);rlX.moveTo(4,-8);rlX.lineTo(30,-8);rlX.stroke();
+  rlX.restore();
+  // Wind arrow HUD
+  rlX.fillStyle='#94a0b2';rlX.font='10px monospace';
+  rlX.fillText(`WIND: ${(dr.wind*1000).toFixed(1)} | ALT: ${(dr.y*10).toFixed(1)}m | VY: ${(dr.vy*100).toFixed(1)}`,10,16);
+}
+function drawRlChart(){
+  const svg=$('rlChart');
+  if(!rlHist.length){svg.innerHTML=`<text x="180" y="60" text-anchor="middle" fill="#64748b" font-size="11" font-family="sans-serif">Train 500 dabane par reward curve dikhega</text>`;return}
+  const vals=rlHist.map(h=>h.r),min=Math.min(-1,Math.min(...vals)-0.2),max=Math.max(1.8,Math.max(...vals)+0.2),span=max-min||1;
+  const pts=vals.map((v,i)=>`${(i/Math.max(1,vals.length-1)*340+10).toFixed(1)},${(100-((v-min)/span)*84).toFixed(1)}`).join(' ');
+  svg.innerHTML=`<polyline fill="none" stroke="#d4af6a" stroke-width="2.2" points="${pts}"/><text x="12" y="14" fill="#94a0b2" font-size="10" font-family="monospace">max ${max.toFixed(1)}</text><text x="348" y="14" text-anchor="end" fill="#edd090" font-size="10" font-family="monospace">last ${vals[vals.length-1].toFixed(2)}</text>`;
+}
+function renderRlTable(){
+  const body=$('rlBody');if(!body)return;body.innerHTML='';
+  const aLbl=['LOW','OK','HIGH'],vLbl=['DN','0','UP'],cur=rlState(dr);
+  for(let ae=0;ae<3;ae++)for(let ve=0;ve<3;ve++){
+    const tr=document.createElement('tr');
+    const sBase=ae*9+ve*3;
+    if(cur>=sBase&&cur<sBase+3)tr.className='active-state';
+    const cells=[0,1,2].map(ob=>`<span class="act-pill">${RL_ACTS[rlBest(rlQ[sBase+ob])]}</span>`).join('</td><td>');
+    tr.innerHTML=`<td>${aLbl[ae]} / ${vLbl[ve]}</td><td>${cells}</td>`;
+    body.appendChild(tr);
+  }
+}
+function trainDroneRL(total){
+  if(rlTraining)return;tRlWatch.set(false);rlTraining=true;
+  $('bRl500').disabled=true;$('bRl2k').disabled=true;
+  let done=0,wRew=0,wSteps=0,wCr=0,wAcc=0;
+  function chunk(){
+    const batch=40,useWind=$('rlWind').checked;
+    for(let k=0;k<batch&&done<total;k++,done++){
+      const sObj={y:0.12+Math.random()*0.76,vy:(Math.random()-0.5)*0.03,target:0.52,obsX:1.1,obsY:0.30+Math.random()*0.44,wind:0,crash:false,inBand:0,steps:0};
+      const eps=Math.max(0.05,0.5*(1-done/total));
+      for(let t=0;t<120;t++){
+        const st=rlState(sObj);
+        const a=Math.random()<eps?Math.floor(Math.random()*4):rlBest(rlQ[st]);
+        const r=stepDr(sObj,a,useWind);
+        const st2=rlState(sObj);
+        rlQ[st][a]+=0.22*(r+0.92*Math.max(...rlQ[st2])-rlQ[st][a]);
+        wRew+=r;wSteps++;if(sObj.crash)wCr++;
+      }
+      wAcc+=sObj.inBand/120;rlEp++;
+    }
+    const avg=wSteps?wRew/wSteps:0,avgC=wCr/Math.max(1,Math.min(batch,done)),acc=Math.round((wAcc/Math.max(1,Math.min(batch,done)))*100);
+    rlHist.push({r:avg,c:avgC});if(rlHist.length>60)rlHist.shift();
+    $('rlEp').textContent=rlEp;$('rlRew').textContent=avg.toFixed(2);$('rlCr').textContent=avgC.toFixed(1);$('rlAcc').textContent=acc+'%';
+    $('rlOut').textContent=`Training ${done}/${total} • Avg reward: ${avg.toFixed(2)} • Hover Lock: ${acc}%`;
+    wRew=0;wSteps=0;wCr=0;wAcc=0;drawRlChart();
+    if(done<total)setTimeout(chunk,0);
+    else{rlTraining=false;$('bRl500').disabled=false;$('bRl2k').disabled=false;resetDr();drawRl();renderRlTable();$('rlOut').textContent=`RL Training complete (${rlEp} ep)! Hover Lock: ${acc}%. Click "Watch AI" ya "Toggle Hover Assist".`}
+  }
+  chunk();
+}
+function rlStepWatch(){
+  const a=rlBest(rlQ[rlState(dr)]);
+  stepDr(dr,a,$('rlWind').checked);
+  dr.trail.push(dr.y);if(dr.trail.length>28)dr.trail.shift();
+  const acc=dr.steps?Math.round((dr.inBand/dr.steps)*100):0;
+  $('rlAcc').textContent=acc+'%';$('rlCr').textContent=dr.crash?'1.0':'0.0';
+  drawRl();renderRlTable();
+}
+const tRlWatch=mkSmart('bRlWatch',null,()=>{
+  if(rlTraining)return false;
+  if(rlQ.every(r=>r.every(v=>v===0))){$('rlOut').textContent='Pehle Train 500 dabao (Q-table khali hai).';return false}
+  resetDr();rlTimer=setInterval(rlStepWatch,+$('rlSpd').value);
+},()=>{clearInterval(rlTimer);rlTimer=null});
+$('rlSpd').addEventListener('input',e=>{const v=+e.target.value;$('rlSpdv').textContent=(v<=55?'Fast':v<=120?'Normal':'Slow')+` (${v}ms)`;if(tRlWatch.get()){clearInterval(rlTimer);rlTimer=setInterval(rlStepWatch,v)}});
+$('bRl500').addEventListener('click',()=>trainDroneRL(500));
+$('bRl2k').addEventListener('click',()=>trainDroneRL(2000));
+$('bRlStep').addEventListener('click',()=>{tRlWatch.set(false);rlStepWatch()});
+$('bRlReset').addEventListener('click',()=>{tRlWatch.set(false);rlQ=Array.from({length:27},()=>[0,0,0,0]);rlEp=0;rlHist=[];$('rlEp').textContent='0';$('rlRew').textContent='0.00';$('rlCr').textContent='0.0';$('rlAcc').textContent='0%';drawRlChart();renderRlTable();$('rlOut').textContent='RL Q-table reset.'});
+$('bRlSave').addEventListener('click',()=>{$('rlOut').textContent=saveJSON('droneRlQ',rlQ)?'RL Q-table browser mein save ho gayi.':'Save failed.'});
+$('bRlLoad').addEventListener('click',()=>{const q=loadJSON('droneRlQ',null,validRlQ);if(q){rlQ=q;renderRlTable();$('rlOut').textContent='Saved RL Q-table loaded.'}else $('rlOut').textContent='Koi saved RL Q-table nahi mili.'});
+
+function toggleRlAssist(){
+  rlAssistOn=!rlAssistOn;
+  $('bRlAssist').classList.toggle('on',rlAssistOn);
+  $('bRlApply').classList.toggle('on',rlAssistOn);
+  msg('RL Hover Assist '+(rlAssistOn?'ON (Target ~3.0m)':'OFF'),'ok');
+  $('rlOut').textContent=rlAssistOn?'RL Hover Assist ON: Flight Deck (ARMED/Sim) par auto throttle stabilization active.':'RL Hover Assist OFF.';
+}
+$('bRlApply').addEventListener('click',toggleRlAssist);
+$('bRlAssist').addEventListener('click',toggleRlAssist);
+function applyRlHoverAssist(){
+  if(!rlAssistOn||L.ptr!==null)return;
+  const target=3.0,alt=curAlt||0,err=alt-target;
+  const ae=err<-0.5?0:(err>0.5?2:1),st=ae*9+1*3+0;
+  const a=rlBest(rlQ[st]);
+  const nudge=a===0?0.025:(a===2?-0.025:(a===3?0.035:0));
+  L.y=Math.max(-0.5,Math.min(0.65,L.y+nudge+(err<0?0.008:-0.008)));
+  L.put();
+}
+
+// Hash deep-links (#flight, #ai, #rl, #fpv, #pid, #wiring)
 const h=(location.hash||'').replace('#','');
-if(['flight','fpv','pid','wiring'].includes(h))openTab(h);
+if(['flight','ai','rl','fpv','pid','wiring'].includes(h))openTab(h);
 updateArmedUI(false,false);
-logEv('Drone Studio ready — Props hata kar testing karein.');
+drawRlChart();renderRlTable();resetDr();drawRl();
+logEv('Drone Studio v2 ready — AI Co-Pilot, TF Brain & RL Auto-Hover active.');
 </script>
 </body>
 </html>

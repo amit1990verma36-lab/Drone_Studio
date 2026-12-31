@@ -20,8 +20,9 @@
   ],
   "shortcuts": [
     { "name": "Flight Deck", "short_name": "Fly", "url": "./index.html#flight" },
-    { "name": "FPV & HUD", "short_name": "FPV", "url": "./index.html#fpv" },
-    { "name": "PID & Cal", "short_name": "PID", "url": "./index.html#pid" },
+    { "name": "AI & TF Brain", "short_name": "AI Brain", "url": "./index.html#ai" },
+    { "name": "RL Auto-Hover Sim", "short_name": "RL Sim", "url": "./index.html#rl" },
+    { "name": "FPV & Vision", "short_name": "FPV", "url": "./index.html#fpv" },
     { "name": "Wiring & 3D", "short_name": "Wiring", "url": "./index.html#wiring" }
   ]
 }
