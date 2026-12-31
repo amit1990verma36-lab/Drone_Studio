@@ -1,0 +1,27 @@
+{
+  "name": "Drone Studio — ESP32 Flight Deck",
+  "short_name": "Drone Studio",
+  "description": "Luxury ESP32 Flight Controller Ground Station with BLE/WiFi Telemetry, Artificial Horizon, Dual Sticks, FPV HUD, PID Tuning, Motor Test, Flight Sim & 3D Wiring Diagram.",
+  "id": "./",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#070a0f",
+  "theme_color": "#070a0f",
+  "lang": "hi",
+  "categories": ["utilities", "education"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Flight Deck", "short_name": "Fly", "url": "./index.html#flight" },
+    { "name": "FPV & HUD", "short_name": "FPV", "url": "./index.html#fpv" },
+    { "name": "PID & Cal", "short_name": "PID", "url": "./index.html#pid" },
+    { "name": "Wiring & 3D", "short_name": "Wiring", "url": "./index.html#wiring" }
+  ]
+}

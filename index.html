@@ -1,180 +1,1082 @@
-// ===== Part 2/3 : web page =====
-const char PAGE_HTML[] PROGMEM = R"rawliteral(
 <!DOCTYPE html>
 <html lang="hi">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>ESP Drone</title>
+<meta name="description" content="Luxury ESP32 Quadcopter Flight Deck PWA with BLE/WiFi Telemetry, Artificial Horizon, Dual Sticks, FPV HUD, PID Tuning, Motor Test, Flight Sim & Interactive 3D Wiring Diagram.">
+<meta name="theme-color" content="#070a0f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Drone Studio">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070a0f'/%3E%3Cpath d='M18 18 L46 46 M46 18 L18 46' stroke='%23d4af6a' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='18' cy='18' r='8' fill='none' stroke='%23edd090' stroke-width='2.5'/%3E%3Ccircle cx='46' cy='18' r='8' fill='none' stroke='%23edd090' stroke-width='2.5'/%3E%3Ccircle cx='18' cy='46' r='8' fill='none' stroke='%23edd090' stroke-width='2.5'/%3E%3Ccircle cx='46' cy='46' r='8' fill='none' stroke='%23edd090' stroke-width='2.5'/%3E%3Crect x='25' y='24' width='14' height='16' rx='5' fill='%23d4af6a'/%3E%3C/svg%3E">
+<title>Drone Studio — ESP32 Flight Deck</title>
 <style>
+:root{
+  --bg:#070a0f;
+  --surface:rgba(16,20,28,.88);
+  --surface-2:rgba(24,30,42,.92);
+  --line:rgba(255,255,255,.085);
+  --line-gold:rgba(212,175,106,.42);
+  --ink:#f3efe6;
+  --muted:#94a0b2;
+  --gold:#d4af6a;
+  --gold-bright:#edd090;
+  --gold-dim:rgba(212,175,106,.14);
+  --ok:#22c55e;
+  --ok-dim:rgba(34,197,94,.16);
+  --err:#ef4444;
+  --err-dim:rgba(239,68,68,.16);
+  --warn:#f59e0b;
+  --sky:#38bdf8;
+  --radius:18px;
+  --shadow:0 16px 40px rgba(0,0,0,.48), inset 0 1px 0 rgba(255,255,255,.05);
+}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:#0b1220;color:#e6edf7;font-family:system-ui,sans-serif;text-align:center;padding:70px 10px 40px;user-select:none;-webkit-user-select:none}
-#bar{position:fixed;top:0;left:0;right:0;z-index:9;background:#111c33;border-bottom:1px solid #26344f;padding:8px 10px;font-size:13px;display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
-#dot{color:#ef4444}#bar.ok #dot{color:#22c55e}
-.btn{background:#1b2a47;color:#e6edf7;border:1px solid #2c3f66;border-radius:14px;padding:12px 14px;margin:4px;font-size:16px;touch-action:manipulation;cursor:pointer}
-.btn.on,.btn:active{background:#16a34a;border-color:#4ade80;color:#fff}
-.btn.red{background:#b91c1c;border-color:#f87171}
-.btn.big{padding:16px 20px;font-weight:bold}
-.pads{display:flex;justify-content:space-around;margin:14px 0}
-.pad{position:relative;width:160px;height:160px;border-radius:24px;background:#0f1a30;border:2px solid #2c3f66;touch-action:none}
-.knob{position:absolute;width:56px;height:56px;border-radius:50%;background:#38bdf8;left:52px;top:52px;pointer-events:none}
-.card{border:1px solid #26344f;border-radius:18px;padding:12px;margin:12px 0;background:#0d1628}
-.sm{font-size:13px;opacity:.85;margin:6px 0}
-img{width:100%;max-width:420px;border-radius:12px;background:#000;min-height:100px}
-input[type=number]{width:72px;padding:8px;margin:2px;border-radius:8px;border:1px solid #2c3f66;background:#0b1220;color:#fff}
-summary{cursor:pointer;font-weight:bold}
+html,body{margin:0;padding:0;min-height:100%}
+body{
+  background:
+    radial-gradient(920px 460px at 14% -8%, rgba(212,175,106,.11), transparent 62%),
+    radial-gradient(820px 420px at 88% 2%, rgba(56,189,248,.08), transparent 60%),
+    linear-gradient(180deg, #05070b 0%, #070a0f 48%, #0a0e15 100%);
+  color:var(--ink);
+  font-family:'SF Pro Display','Inter',system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  line-height:1.4;
+  padding-bottom:44px;
+  user-select:none;-webkit-user-select:none;
+}
+button,input,select{font-family:inherit;color:inherit}
+
+/* Sticky Aviation HUD Header */
+.topbar{
+  position:sticky;top:0;z-index:40;
+  background:rgba(7,10,15,.85);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+.topbar-in{
+  max-width:1200px;margin:0 auto;padding:9px 14px;
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{
+  width:32px;height:32px;border-radius:10px;
+  background:linear-gradient(145deg,#1b2130,#0d1118);
+  border:1px solid var(--line-gold);
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 4px 14px rgba(212,175,106,.2);
+}
+.brand-mark svg{width:22px;height:22px}
+.brand-title{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;margin:0;line-height:1}
+.brand-sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin-top:2px}
+.telemetry{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:12px}
+.pill{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:4px 9px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px;font-variant-numeric:tabular-nums;
+}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--err);box-shadow:0 0 8px rgba(239,68,68,.7)}
+.topbar.ok .dot{background:var(--ok);box-shadow:0 0 10px rgba(34,197,94,.8)}
+.st-pill{font-weight:700;letter-spacing:.06em;color:var(--ok);border-color:rgba(34,197,94,.35);background:var(--ok-dim)}
+.st-pill.armed{color:#fecaca;border-color:rgba(239,68,68,.55);background:var(--err-dim)}
+.bat-bar{width:34px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}
+.bat-bar>i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s,background .25s}
+.kill-mini{
+  padding:6px 13px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.1em;
+  text-transform:uppercase;cursor:pointer;
+  background:linear-gradient(145deg,#b91c1c,#7f1d1d);
+  border:1px solid rgba(248,113,113,.7);color:#fff;
+  box-shadow:0 4px 16px rgba(220,38,38,.36);
+}
+.kill-mini:active{transform:scale(.95);background:#dc2626}
+
+/* Shell & Banner */
+.shell{max-width:1200px;margin:0 auto;padding:12px 14px 0}
+.status-banner{
+  margin:0 0 12px;padding:9px 14px;border-radius:12px;
+  background:rgba(212,175,106,.07);border:1px solid rgba(212,175,106,.24);
+  font-size:13px;color:var(--gold-bright);display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.status-banner.alert{background:var(--err-dim);border-color:rgba(239,68,68,.5);color:#fecaca}
+
+/* Tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{
+  flex:0 0 auto;padding:9px 16px;border-radius:12px;
+  background:var(--surface);border:1px solid var(--line);
+  color:var(--muted);font-size:13px;font-weight:600;cursor:pointer;transition:all .16s;
+}
+.tab:hover{color:var(--ink);border-color:rgba(255,255,255,.18)}
+.tab.active{
+  color:#101216;
+  background:linear-gradient(135deg,#edd090 0%,#c79f55 100%);
+  border-color:var(--gold-bright);
+  box-shadow:0 6px 20px rgba(212,175,106,.25);
+}
+.panel{display:none}
+.panel.active{display:block;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* Cards & Grids */
+.card{
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:15px;
+  box-shadow:var(--shadow);
+  backdrop-filter:blur(10px);
+}
+.card+.card{margin-top:14px}
+.grid-2{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:920px){.grid-2{grid-template-columns:1.1fr .9fr;align-items:start}.grid-2>.card+.card{margin-top:0}}
+.grid-deck{display:grid;grid-template-columns:1fr;gap:14px;align-items:center}
+@media(min-width:860px){.grid-deck{grid-template-columns:1fr 270px 1fr}}
+.card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.card-title{margin:0;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.card-sub{font-size:11px;color:var(--muted)}
+
+/* Buttons */
+.btn-group{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:10px 15px;border-radius:12px;
+  background:linear-gradient(180deg,rgba(34,41,56,.96),rgba(19,24,34,.96));
+  border:1px solid rgba(255,255,255,.11);
+  color:var(--ink);font-size:13px;font-weight:600;
+  cursor:pointer;touch-action:manipulation;transition:transform .08s,border-color .15s,background .15s;
+}
+.btn:hover{border-color:var(--line-gold)}
+.btn:active{transform:scale(.97)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.btn.gold{background:linear-gradient(135deg,#e8c884 0%,#b98d44 100%);border-color:#f0d69b;color:#101216;box-shadow:0 6px 18px rgba(212,175,106,.22)}
+.btn.on{background:linear-gradient(145deg,#1f9d55,#157347);border-color:#4ade80;color:#fff;box-shadow:0 0 18px rgba(34,197,94,.26)}
+.btn.red{background:linear-gradient(145deg,#b91c1c,#7f1d1d);border-color:#f87171;color:#fff;box-shadow:0 6px 20px rgba(220,38,38,.32)}
+.btn.big{padding:12px 18px;font-size:14px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.btn.sm{padding:7px 11px;font-size:12px;border-radius:10px}
+.btn.xs{padding:5px 9px;font-size:11px;border-radius:8px}
+
+/* Dual Joysticks */
+.stick-col{display:flex;flex-direction:column;align-items:center;gap:8px}
+.pad{
+  position:relative;width:196px;height:196px;border-radius:30px;
+  background:radial-gradient(circle at 50% 50%, rgba(56,189,248,.07) 0%, #0b1019 68%, #070a10 100%);
+  border:1px solid rgba(212,175,106,.34);
+  box-shadow:inset 0 8px 26px rgba(0,0,0,.65), 0 12px 28px rgba(0,0,0,.4);
+  touch-action:none;
+}
+.pad::before,.pad::after{content:'';position:absolute;background:rgba(255,255,255,.08);pointer-events:none}
+.pad::before{left:50%;top:14px;bottom:14px;width:1px}
+.pad::after{top:50%;left:14px;right:14px;height:1px}
+.pad-ring{
+  position:absolute;left:50%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;
+  border-radius:50%;border:1px dashed rgba(212,175,106,.28);pointer-events:none;
+}
+.knob{
+  position:absolute;width:62px;height:62px;border-radius:50%;left:67px;top:67px;
+  background:radial-gradient(circle at 35% 30%, #f7e3b2 0%, #d4af6a 45%, #8f6b2e 100%);
+  border:2px solid #0d1016;
+  box-shadow:0 6px 18px rgba(0,0,0,.6), 0 0 18px rgba(212,175,106,.32);
+  pointer-events:none;
+}
+.knob::after{
+  content:'';position:absolute;inset:14px;border-radius:50%;
+  border:1px solid rgba(15,18,24,.35);
+}
+.stick-readout{
+  display:flex;gap:10px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;
+}
+.stick-readout strong{color:var(--gold-bright)}
+
+/* Artificial Horizon + Motor Mixer */
+.hud-center{display:flex;flex-direction:column;align-items:center;gap:10px}
+.horizon-box{
+  width:210px;height:210px;border-radius:50%;overflow:hidden;position:relative;
+  border:2px solid var(--line-gold);
+  box-shadow:0 12px 30px rgba(0,0,0,.55), inset 0 0 24px rgba(0,0,0,.6);
+  background:#09111c;
+}
+.horizon-box svg{width:100%;height:100%;display:block}
+.motors-grid{width:100%;display:grid;grid-template-columns:repeat(2,1fr);gap:7px}
+.m-card{
+  padding:7px 9px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);
+  font-size:11px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+}
+.m-top{display:flex;justify-content:space-between;color:var(--muted)}
+.m-top strong{color:var(--gold-bright)}
+.m-bar{height:6px;border-radius:999px;background:rgba(255,255,255,.09);margin-top:5px;overflow:hidden}
+.m-bar>div{height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#edd090);transition:width .08s}
+
+/* Inputs & PID */
+input[type=text],input[type=number],select{
+  width:100%;padding:9px 11px;border-radius:10px;
+  border:1px solid var(--line);background:#0c1017;color:var(--ink);
+  font-size:13px;outline:none;user-select:text;-webkit-user-select:text;
+}
+input[type=text]:focus,input[type=number]:focus,select:focus{border-color:var(--gold)}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;
+  background:rgba(255,255,255,.12);outline:none;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:50%;
+  background:linear-gradient(145deg,#f3dda9,#c49a50);border:2px solid #0d1016;cursor:pointer;
+}
+.pid-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.pid-cell label{display:block;font-size:11px;color:var(--muted);margin-bottom:3px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.row-inline{display:flex;gap:8px;align-items:center}
+.row-inline>*:first-child{flex:1;min-width:0}
+
+/* FPV + Overlay */
+.fpv-wrap{
+  position:relative;border-radius:14px;overflow:hidden;
+  background:#05070b;border:1px solid var(--line-gold);min-height:240px;
+  display:flex;align-items:center;justify-content:center;
+}
+.fpv-wrap img{width:100%;display:block;max-height:420px;object-fit:contain;min-height:220px}
+.fpv-hud{
+  position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;
+  justify-content:space-between;padding:10px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;text-shadow:0 1px 4px rgba(0,0,0,.95);
+}
+.fpv-hud.hidden{display:none}
+.fpv-row{display:flex;justify-content:space-between;align-items:center}
+.fpv-cross{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:46px;height:46px;border:1.5px solid rgba(56,189,248,.65);border-radius:50%;
+}
+.fpv-cross::before,.fpv-cross::after{content:'';position:absolute;background:rgba(56,189,248,.85)}
+.fpv-cross::before{left:50%;top:-8px;bottom:-8px;width:1px}
+.fpv-cross::after{top:50%;left:-8px;right:-8px;height:1px}
+.log-box{
+  max-height:270px;overflow-y:auto;padding:8px 10px;border-radius:12px;
+  background:#090d14;border:1px solid var(--line);
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;line-height:1.5;
+}
+.log-line{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.04);color:var(--muted)}
+.log-line.err{color:#fca5a5}
+.log-line.ok{color:#86efac}
+.log-line.warn{color:#fde68a}
+
+/* 3D Wiring Canvas */
+.w3d-wrap{position:relative;width:100%;height:380px;border-radius:14px;overflow:hidden;border:1px solid var(--line-gold);background:#070c14}
+@media(min-width:920px){.w3d-wrap{height:440px}}
+canvas#d3{width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+canvas#d3:active{cursor:grabbing}
+.warn-strip{
+  padding:9px 12px;border-radius:11px;margin-bottom:10px;
+  background:var(--err-dim);border:1px solid rgba(239,68,68,.5);color:#fecaca;font-size:12px;font-weight:600;
+}
+.pin-table{width:100%;border-collapse:collapse;font-size:12px}
+.pin-table th,.pin-table td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line)}
+.pin-table th{color:var(--gold);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.swatch{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.sm-note{font-size:12px;color:var(--muted);margin:6px 0 0;line-height:1.45}
+.check-line{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);cursor:pointer}
+.check-line input{accent-color:var(--gold);width:15px;height:15px}
+.out-box{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid var(--line);font-size:12.5px}
 </style>
 </head>
 <body>
-<div id="bar"><span><span id="dot">●</span> <span id="cs">Connect nahi</span></span><span id="st">DISARMED</span><span id="bat">B –</span><span id="alt">H –</span><span id="att">R– P–</span></div>
-<div id="msg" class="sm">Pehle props ke bina test karo. Phir connect karo.</div>
 
-<div><button class="btn" id="bBle">Connect BLE</button><button class="btn" id="bWifi">Connect WiFi</button></div>
-<div>
-  <button class="btn big" id="bArm">ARM</button>
-  <button class="btn big" id="bDis">DISARM</button>
-  <button class="btn big red" id="bKill">KILL</button>
-</div>
-<div>
-  <button class="btn" id="bAh">ALT HOLD</button>
-  <button class="btn" id="bLand">LAND</button>
-  <button class="btn" id="bT0">THR 0</button>
-</div>
+<!-- Sticky Aviation HUD Header -->
+<header class="topbar" id="bar">
+  <div class="topbar-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#edd090" stroke-width="2" stroke-linecap="round">
+          <path d="M5 5l14 14M19 5L5 19"/>
+          <circle cx="5" cy="5" r="3"/><circle cx="19" cy="5" r="3"/>
+          <circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/>
+          <rect x="9.5" y="9" width="5" height="6" rx="1.5" fill="#d4af6a"/>
+        </svg>
+      </div>
+      <div>
+        <h1 class="brand-title">Drone Studio</h1>
+        <div class="brand-sub">ESP32 Flight Deck • FPV</div>
+      </div>
+    </div>
+    <div class="telemetry">
+      <span class="pill"><span class="dot" id="dot"></span><span id="cs">Offline</span></span>
+      <span class="pill st-pill" id="st">DISARMED</span>
+      <span class="pill"><span id="bat">B –</span><span class="bat-bar"><i id="batFill"></i></span></span>
+      <span class="pill" id="alt">H –</span>
+      <span class="pill" id="att">R0° P0°</span>
+      <button class="kill-mini" id="bKillTop" type="button">KILL</button>
+    </div>
+  </div>
+</header>
 
-<div class="pads">
-  <div class="pad" id="padL"><div class="knob"></div></div>
-  <div class="pad" id="padR"><div class="knob"></div></div>
-</div>
-<div class="sm">Left pad: upar-neeche = throttle, left-right = yaw<br>Right pad: upar = aage, neeche = peeche, left/right = side</div>
+<main class="shell">
+  <div class="status-banner" id="msgBar">
+    <span id="msg">Pehle props hata kar test karein. Phir Connect BLE / WiFi ya Sim Mode chalu karein.</span>
+  </div>
 
-<div class="card">
-  <h3>📹 Drone camera</h3>
-  <img id="camImg" alt="camera">
-  <div><button class="btn" id="bCam">Camera ON/OFF</button></div>
-  <div class="sm">Camera sirf WiFi page (http://192.168.4.1) par chalta hai.</div>
-</div>
+  <!-- Connection & PWA Strip -->
+  <section class="card" style="padding:11px 14px;margin-bottom:14px">
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
+      <div class="btn-group">
+        <button class="btn gold sm" id="bBle" type="button">Connect BLE</button>
+        <button class="btn sm" id="bWifi" type="button">Connect WiFi</button>
+        <button class="btn sm gold" id="bInstall" type="button" style="display:none">Install App</button>
+      </div>
+      <div class="btn-group">
+        <label class="check-line"><input type="checkbox" id="simMode">Sim Mode (offline practice)</label>
+      </div>
+    </div>
+  </section>
 
-<details class="card"><summary>PID tuning</summary>
-  <div class="sm">Roll/Pitch rate: P, I, D</div>
-  <input type="number" step="0.01" id="rp" value="0.6"><input type="number" step="0.01" id="ri" value="0.8"><input type="number" step="0.001" id="rd" value="0.003">
-  <div class="sm">Yaw rate: P, I, D</div>
-  <input type="number" step="0.01" id="yp" value="1.5"><input type="number" step="0.01" id="yi" value="0.5"><input type="number" step="0.001" id="yd" value="0">
-  <div class="sm">Angle P</div>
-  <input type="number" step="0.1" id="ka" value="4">
-  <div><button class="btn" id="bPid">Send</button><button class="btn" id="bSave">Save</button><button class="btn" id="bCal">Gyro CAL</button></div>
-</details>
+  <!-- Tabs -->
+  <nav class="tabs" role="tablist" aria-label="Drone console views">
+    <button class="tab active" data-tab="flight" role="tab" type="button">Flight Deck</button>
+    <button class="tab" data-tab="fpv" role="tab" type="button">FPV &amp; HUD</button>
+    <button class="tab" data-tab="pid" role="tab" type="button">PID &amp; Cal</button>
+    <button class="tab" data-tab="wiring" role="tab" type="button">Wiring &amp; 3D</button>
+  </nav>
 
-<details class="card"><summary>Motor test (PROPS HATAO!)</summary>
-  <div class="sm">Har button motor ko thodi der ghumata hai. Direction check karo.</div>
-  <button class="btn tst" data-i="1">M1 FR (CW)</button><button class="btn tst" data-i="2">M2 FL (CCW)</button>
-  <button class="btn tst" data-i="3">M3 RR (CCW)</button><button class="btn tst" data-i="4">M4 RL (CW)</button>
-</details>
+  <!-- TAB 1: FLIGHT DECK -->
+  <section class="panel active" id="tab-flight">
+    <div class="card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px">
+        <div class="btn-group">
+          <button class="btn big" id="bArm" type="button">ARM</button>
+          <button class="btn big" id="bDis" type="button">DISARM</button>
+          <button class="btn big red" id="bKill" type="button">KILL</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn sm" id="bAh" type="button">ALT HOLD</button>
+          <button class="btn sm" id="bLand" type="button">LAND</button>
+          <button class="btn sm" id="bT0" type="button">THR 0</button>
+        </div>
+      </div>
+
+      <div class="grid-deck">
+        <!-- Left Stick: Throttle / Yaw -->
+        <div class="stick-col">
+          <div class="card-sub" style="text-transform:uppercase;letter-spacing:.08em">Throttle / Yaw</div>
+          <div class="pad" id="padL"><div class="pad-ring"></div><div class="knob"></div></div>
+          <div class="stick-readout">
+            <span>THR <strong id="vThr">0</strong></span>
+            <span>YAW <strong id="vYaw">0</strong></span>
+          </div>
+        </div>
+
+        <!-- Center: Artificial Horizon + Live Motor Mixer -->
+        <div class="hud-center">
+          <div class="horizon-box" aria-label="Artificial Horizon">
+            <svg viewBox="0 0 200 200">
+              <defs>
+                <clipPath id="hClip"><circle cx="100" cy="100" r="98"/></clipPath>
+              </defs>
+              <g clip-path="url(#hClip)">
+                <g id="hGroup" transform="translate(100,100)">
+                  <rect x="-240" y="-260" width="480" height="260" fill="#13314f"/>
+                  <rect x="-240" y="0" width="480" height="260" fill="#3a291a"/>
+                  <line x1="-220" y1="0" x2="220" y2="0" stroke="#edd090" stroke-width="2.2"/>
+                  <line x1="-42" y1="-26" x2="42" y2="-26" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>
+                  <line x1="-24" y1="-52" x2="24" y2="-52" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>
+                  <line x1="-42" y1="26" x2="42" y2="26" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>
+                  <line x1="-24" y1="52" x2="24" y2="52" stroke="rgba(255,255,255,.45)" stroke-width="1.2"/>
+                </g>
+              </g>
+              <!-- Fixed aircraft reference reticle -->
+              <path d="M58 100h28l6 7 8-7h28" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="100" cy="100" r="2.8" fill="#edd090"/>
+              <text x="100" y="24" text-anchor="middle" fill="#edd090" font-size="10" font-family="monospace" id="hRead">R 0° • P 0°</text>
+              <text x="100" y="184" text-anchor="middle" fill="#94a0b2" font-size="9.5" font-family="monospace" id="hMode">ATTITUDE HUD</text>
+            </svg>
+          </div>
+          <div class="motors-grid">
+            <div class="m-card"><div class="m-top"><span>M2 FL CCW</span><strong id="m2v">0%</strong></div><div class="m-bar"><div id="m2b"></div></div></div>
+            <div class="m-card"><div class="m-top"><span>M1 FR CW</span><strong id="m1v">0%</strong></div><div class="m-bar"><div id="m1b"></div></div></div>
+            <div class="m-card"><div class="m-top"><span>M4 RL CW</span><strong id="m4v">0%</strong></div><div class="m-bar"><div id="m4b"></div></div></div>
+            <div class="m-card"><div class="m-top"><span>M3 RR CCW</span><strong id="m3v">0%</strong></div><div class="m-bar"><div id="m3b"></div></div></div>
+          </div>
+        </div>
+
+        <!-- Right Stick: Roll / Pitch -->
+        <div class="stick-col">
+          <div class="card-sub" style="text-transform:uppercase;letter-spacing:.08em">Roll / Pitch</div>
+          <div class="pad" id="padR"><div class="pad-ring"></div><div class="knob"></div></div>
+          <div class="stick-readout">
+            <span>ROL <strong id="vRol">0</strong></span>
+            <span>PIT <strong id="vPit">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <p class="sm-note" style="text-align:center;margin-top:12px">
+        Desktop Keyboard: <code>W/S</code> Throttle • <code>A/D</code> Yaw • <code>Arrow Keys</code> Roll/Pitch • <code>Space</code> Instant KILL.
+        <strong>ARM Safety:</strong> Throttle &gt; 8% hone par ARM block hota hai.
+      </p>
+    </div>
+  </section>
+
+  <!-- TAB 2: FPV & HUD -->
+  <section class="panel" id="tab-fpv">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">ESP32-CAM Live FPV Stream</h2>
+            <div class="card-sub">MJPEG stream over local WiFi AP</div>
+          </div>
+          <label class="check-line"><input type="checkbox" id="hudToggle" checked>HUD Overlay</label>
+        </div>
+        <div class="row-inline" style="margin-bottom:10px">
+          <input type="text" id="camUrl" value="http://192.168.4.100:81/stream" placeholder="http://192.168.4.100:81/stream">
+          <button class="btn gold sm" id="bCam" type="button">Camera ON</button>
+        </div>
+        <div class="fpv-wrap">
+          <span id="camPlaceholder" style="color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase">FPV Camera Offline</span>
+          <img id="camImg" alt="ESP32-CAM FPV feed" style="display:none">
+          <div class="fpv-hud" id="fpvHud">
+            <div class="fpv-row">
+              <span id="hudArm">DISARMED</span>
+              <span id="hudBat">B –</span>
+            </div>
+            <div class="fpv-cross"></div>
+            <div class="fpv-row">
+              <span id="hudAlt">ALT –</span>
+              <span id="hudAtt">R0° P0°</span>
+            </div>
+          </div>
+        </div>
+        <p class="sm-note">Camera stream ESP32-CAM ke local HTTP address par chalta hai (<code>http://192.168.4.1</code> WiFi page ya same AP par).</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Flight Event Log</h2>
+            <div class="card-sub">Telemetry alerts, FC errors &amp; mode changes</div>
+          </div>
+          <button class="btn xs" id="bClrLog" type="button">Clear</button>
+        </div>
+        <div class="log-box" id="logBox"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: PID & CAL -->
+  <section class="panel" id="tab-pid">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">PID Tuning</h2>
+            <div class="card-sub">Roll/Pitch Rate • Yaw Rate • Angle P</div>
+          </div>
+          <div class="btn-group">
+            <button class="btn xs pid-pre" data-pre="smooth" type="button">Smooth</button>
+            <button class="btn xs pid-pre" data-pre="bal" type="button">Balanced</button>
+            <button class="btn xs pid-pre" data-pre="sport" type="button">Sport</button>
+          </div>
+        </div>
+
+        <div class="card-sub" style="margin:6px 0 4px">Roll / Pitch Rate (P, I, D)</div>
+        <div class="pid-grid">
+          <div class="pid-cell"><label for="rp">P</label><input type="number" step="0.01" min="0" max="10" id="rp" value="0.6"></div>
+          <div class="pid-cell"><label for="ri">I</label><input type="number" step="0.01" min="0" max="10" id="ri" value="0.8"></div>
+          <div class="pid-cell"><label for="rd">D</label><input type="number" step="0.001" min="0" max="1" id="rd" value="0.003"></div>
+        </div>
+
+        <div class="card-sub" style="margin:6px 0 4px">Yaw Rate (P, I, D)</div>
+        <div class="pid-grid">
+          <div class="pid-cell"><label for="yp">P</label><input type="number" step="0.01" min="0" max="10" id="yp" value="1.5"></div>
+          <div class="pid-cell"><label for="yi">I</label><input type="number" step="0.01" min="0" max="10" id="yi" value="0.5"></div>
+          <div class="pid-cell"><label for="yd">D</label><input type="number" step="0.001" min="0" max="1" id="yd" value="0"></div>
+        </div>
+
+        <div class="card-sub" style="margin:6px 0 4px">Angle Level Gain (P)</div>
+        <div class="pid-grid" style="grid-template-columns:1fr 2fr">
+          <div class="pid-cell"><label for="ka">Angle P</label><input type="number" step="0.1" min="0" max="20" id="ka" value="4"></div>
+          <div class="out-box" id="pidOut" style="margin:14px 0 0;padding:8px 10px;font-size:12px">Temporary tuning ke liye Send, permanent ke liye Save to FC dabayein.</div>
+        </div>
+
+        <div class="btn-group" style="margin-top:10px">
+          <button class="btn gold sm" id="bPid" type="button">Send to FC</button>
+          <button class="btn sm" id="bSave" type="button">Save to FC</button>
+          <button class="btn sm" id="bSaveLoc" type="button">Save Local</button>
+          <button class="btn sm" id="bCal" type="button">Gyro CAL</button>
+        </div>
+        <p class="sm-note">Gyro CAL dabane se pehle drone ko bilkul flat/level surface par bina hile rakhein.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <h2 class="card-title">Motor Direction Test</h2>
+            <div class="card-sub">Check CW / CCW spin before flying</div>
+          </div>
+        </div>
+        <div class="warn-strip">⚠ PROPS HATAO! Motor test sirf bina propellers ke aur DISARMED state mein karein.</div>
+        <div class="motors-grid" style="gap:10px">
+          <button class="btn tst" data-i="2" type="button">M2 FL (CCW) • G26</button>
+          <button class="btn tst" data-i="1" type="button">M1 FR (CW) • G25</button>
+          <button class="btn tst" data-i="4" type="button">M4 RL (CW) • G13</button>
+          <button class="btn tst" data-i="3" type="button">M3 RR (CCW) • G27</button>
+        </div>
+        <p class="sm-note" style="margin-top:12px">
+          Agar koi motor ulta ghoome to brushless ESC ke <strong>koi bhi 2 motor phase wires</strong> swap kar dein (ya brushed motor mein polarity).
+        </p>
+        <div class="out-box" id="tstOut">Safety lock ready: ARMED hone par motor test disabled rehta hai.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: WIRING & 3D QUADCOPTER DIAGRAM -->
+  <section class="panel" id="tab-wiring">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Interactive 3D Drone Wiring Diagram</h2>
+          <div class="card-sub">Drag to rotate • Scroll to zoom • Click part for pinout (matches Drone_wiring)</div>
+        </div>
+        <div class="btn-group">
+          <label class="check-line">Explode <input type="range" id="d3Exp" min="0" max="100" value="0" style="width:86px"></label>
+          <button class="btn xs" id="d3Top" type="button">Top</button>
+          <button class="btn xs" id="d3Iso" type="button">3D Iso</button>
+        </div>
+      </div>
+      <div class="w3d-wrap">
+        <canvas id="d3"></canvas>
+      </div>
+      <div class="out-box" id="d3Info">3D diagram mein kisi bhi part (ESP32 FC, ESP32-CAM, MPU-6050, BMP280, 3S LiPo, 5V BEC, Divider, M1–M4) par click karein.</div>
+    </div>
+
+    <div class="grid-2" style="margin-top:14px">
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:10px">Complete Color-Coded Pin Table</h2>
+        <div style="overflow-x:auto">
+          <table class="pin-table">
+            <thead><tr><th>Component</th><th>ESP32 / Rail Pin</th><th>Wire Color</th></tr></thead>
+            <tbody>
+              <tr><td>M1 FR (CW) ESC</td><td><code>GPIO 25</code></td><td><span class="swatch" style="background:#fbbf24"></span>Amber/Yellow</td></tr>
+              <tr><td>M2 FL (CCW) ESC</td><td><code>GPIO 26</code></td><td><span class="swatch" style="background:#f97316"></span>Orange</td></tr>
+              <tr><td>M3 RR (CCW) ESC</td><td><code>GPIO 27</code></td><td><span class="swatch" style="background:#eab308"></span>Gold</td></tr>
+              <tr><td>M4 RL (CW) ESC</td><td><code>GPIO 13</code></td><td><span class="swatch" style="background:#fde047"></span>Light Yellow</td></tr>
+              <tr><td>MPU-6050 (<code>0x68</code>)</td><td><code>SDA 21, SCL 22, 3V3, GND</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
+              <tr><td>BMP280 (<code>0x76/77</code>)</td><td><code>SDA 21, SCL 22, 3V3, GND</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
+              <tr><td>3S LiPo Divider (<code>33kΩ+10kΩ</code>)</td><td><code>GPIO 34</code> (ADC, max ~2.9V)</td><td><span class="swatch" style="background:#c084fc"></span>Violet</td></tr>
+              <tr><td>5V 2A–3A BEC</td><td><code>ESP32 VIN + CAM 5V</code></td><td><span class="swatch" style="background:#ef4444"></span>Red</td></tr>
+              <tr><td>Common Ground</td><td>All boards + Battery <code>−</code></td><td><span class="swatch" style="background:#64748b"></span>Black (dashed)</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title" style="margin-bottom:10px">Pre-Flight Safety &amp; Protocol</h2>
+        <ul class="sm-note" style="padding-left:18px;margin-bottom:12px">
+          <li><strong>ESP32-CAM alag rakhein:</strong> Flight Controller par video stream mat chalao — loop lag se crash ho sakta hai.</li>
+          <li><strong>BEC rating:</strong> ESP32-CAM WiFi TX spikes ke liye minimum <strong>5V / 2A–3A</strong> stable BEC zaroori hai.</li>
+          <li><strong>3S LiPo Divider check:</strong> <code>12.6V</code> full charge par <code>10k/(33k+10k) × 12.6 ≈ 2.93V</code> (ESP32 ADC safe).</li>
+          <li><strong>Voltage Alarms:</strong> <code>&lt; 10.8V</code> Warning • <code>&lt; 10.2V</code> Land immediately!</li>
+        </ul>
+        <table class="pin-table">
+          <thead><tr><th>Command</th><th>Function</th></tr></thead>
+          <tbody>
+            <tr><td><code>C:thr,rol,pit,yaw</code></td><td>50ms flight stick packet (0..1000, -500..500)</td></tr>
+            <tr><td><code>ARM / DISARM / KILL / LAND</code></td><td>Motor arm/safety controls</td></tr>
+            <tr><td><code>AH:0|1</code></td><td>Altitude hold toggle (BMP280)</td></tr>
+            <tr><td><code>PR / PY / PA / SAVE / CAL</code></td><td>PID tuning, EEPROM save &amp; gyro cal</td></tr>
+            <tr><td><code>T:1..4:10</code></td><td>10% pulse motor direction test</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
 
 <script>
 const $=id=>document.getElementById(id);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
-let dev=null,rx=null,tx=null,ws=null,connected=false,link='none',busy=0,nbuf='',wantWifi=false,queue=Promise.resolve();
-function msg(t){$('msg').textContent=t}
-function setConn(v,k){connected=v;link=v?k:'none';$('bar').classList.toggle('ok',v);$('cs').textContent=v?k.toUpperCase():'Connect nahi';$('bBle').classList.toggle('on',v&&k==='ble');$('bWifi').classList.toggle('on',v&&k==='wifi')}
+function logEv(text,cls=''){
+  const box=$('logBox');if(!box)return;
+  const d=document.createElement('div');
+  d.className='log-line'+(cls?' '+cls:'');
+  const ts=new Date().toLocaleTimeString('en-GB',{hour12:false});
+  d.textContent=`[${ts}] ${text}`;
+  box.prepend(d);
+  while(box.children.length>80)box.lastChild.remove();
+}
+let msgAlertT=null;
+function msg(t,type=''){
+  $('msg').textContent=t;
+  $('msgBar').classList.toggle('alert',type==='err');
+  clearTimeout(msgAlertT);
+  if(type==='err')msgAlertT=setTimeout(()=>$('msgBar').classList.remove('alert'),3500);
+  if(type==='err')logEv(t,'err');else if(type==='ok')logEv(t,'ok');else if(type==='warn')logEv(t,'warn');
+}
+$('bClrLog').addEventListener('click',()=>{$('logBox').innerHTML='';logEv('Log cleared')});
 
-function sendRaw(line,drop){
-  if(!connected){msg('❌ Pehle Connect BLE ya WiFi dabao');return false}
+/* ===== Tabs ===== */
+function openTab(id){
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===id));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='tab-'+id));
+  if(id==='wiring')resizeD3();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>openTab(b.dataset.tab)));
+
+/* ===== Connection (BLE + WiFi with Priority Queue) ===== */
+const UART='6e400001-b5a3-f393-e0a9-e50e24dcca9e',RXU='6e400002-b5a3-f393-e0a9-e50e24dcca9e',TXU='6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+const enc=new TextEncoder();
+let dev=null,devListenerAttached=false,rx=null,tx=null,ws=null,wsTimer=null;
+let connected=false,link='none',nbuf='',wantWifi=false,userBleClose=false;
+let bleQ=[],bleBusy=false;
+let isArmed=false,ahOn=false,curRoll=0,curPitch=0,curAlt=null,curBat=null,lastLowWarn=0;
+
+function updateArmedUI(armed,linkFail=false){
+  isArmed=armed;
+  const st=$('st');
+  st.textContent=(armed?'ARMED':'DISARMED')+(linkFail?' ⚠LINK':'');
+  st.classList.toggle('armed',armed);
+  $('hudArm').textContent=st.textContent;
+  $('hudArm').style.color=armed?'#f87171':'#4ade80';
+  document.querySelectorAll('.tst').forEach(b=>b.disabled=armed);
+  $('tstOut').textContent=armed?'Locked: DISARM karein motor test se pehle.':'Safety lock ready: ARMED hone par motor test disabled rehta hai.';
+}
+function updateHorizon(r,p){
+  const rc=Math.max(-60,Math.min(60,r)),pc=Math.max(-45,Math.min(45,p));
+  $('hGroup').setAttribute('transform',`translate(100,100) rotate(${(-rc).toFixed(1)}) translate(0,${(pc*1.6).toFixed(1)})`);
+  const txt=`R${r.toFixed(0)}° P${p.toFixed(0)}°`;
+  $('att').textContent=txt;
+  $('hudAtt').textContent=txt;
+  $('hRead').textContent=`R ${r.toFixed(0)}° • P ${p.toFixed(0)}°`;
+}
+function updateBat(v){
+  curBat=v;
+  const pct=Math.max(0,Math.min(100,Math.round(((v-9.9)/(12.6-9.9))*100)));
+  $('bat').textContent=`${v.toFixed(1)}V`;
+  $('hudBat').textContent=`BAT ${v.toFixed(1)}V (${pct}%)`;
+  const fill=$('batFill');fill.style.width=pct+'%';
+  fill.style.background=v<10.3?'#ef4444':v<10.9?'#f59e0b':'#22c55e';
+  if(v<10.8&&v>5&&Date.now()-lastLowWarn>12000){
+    lastLowWarn=Date.now();
+    msg(v<10.2?`CRITICAL Battery ${v.toFixed(1)}V — Turant LAND karo!`:`Low Battery ${v.toFixed(1)}V — Return / Land`,'err');
+  }
+}
+function setConn(v,k){
+  connected=v;link=v?k:'none';
+  if(!v){rx=null;tx=null;bleQ=[];nbuf='';updateArmedUI(false,false);ahOn=false;$('bAh').classList.remove('on')}
+  $('bar').classList.toggle('ok',v);
+  $('cs').textContent=v?k.toUpperCase():'Offline';
+  $('bBle').classList.toggle('on',v&&k==='ble');$('bBle').textContent=(v&&k==='ble')?'BLE Disconnect':'Connect BLE';
+  $('bWifi').classList.toggle('on',v&&k==='wifi');$('bWifi').textContent=(v&&k==='wifi')?'WiFi Disconnect':'Connect WiFi';
+}
+
+function enqueueBle(line,isControl=false){
+  if(line==='KILL'||line==='DISARM'){
+    // Safety commands immediately flush queued stick packets and jump to front.
+    bleQ=bleQ.filter(x=>!x.startsWith('C:'));
+    bleQ.unshift(line);
+  }else if(isControl){
+    bleQ=bleQ.filter(x=>!x.startsWith('C:'));
+    if(bleQ.length<8)bleQ.push(line);
+  }else{
+    if(bleQ.length>18)bleQ.shift();
+    bleQ.push(line);
+  }
+  pumpBle();
+}
+async function pumpBle(){
+  if(bleBusy)return;bleBusy=true;
+  try{
+    while(bleQ.length&&rx&&connected&&link==='ble'){
+      const line=bleQ.shift();const d=enc.encode(line+'\n');
+      for(let i=0;i<d.length;i+=20){
+        if(!rx)break;
+        const c=d.slice(i,i+20);
+        if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(c);
+        else await rx.writeValue(c);
+      }
+    }
+  }catch(_){}
+  bleBusy=false;
+  if(bleQ.length&&rx&&connected&&link==='ble')pumpBle();
+}
+function sendRaw(line,isControl=false){
+  if(!connected){if(!isControl)msg('Pehle Connect BLE ya Connect WiFi dabayein.','warn');return false}
   if(link==='wifi'){if(ws&&ws.readyState===1){ws.send(line);return true}return false}
-  if(drop&&busy>2)return false;
-  const d=new TextEncoder().encode(line+'\n');busy++;
-  queue=queue.then(async()=>{
-    for(let i=0;i<d.length;i+=20){const c=d.slice(i,i+20);if(rx.writeValueWithoutResponse)await rx.writeValueWithoutResponse(c);else await rx.writeValue(c)}
-  }).catch(()=>{}).finally(()=>{busy--});
-  return true;
+  if(!rx)return false;
+  enqueueBle(line,isControl);return true;
 }
 function parseIn(t){
   nbuf+=t;let i;
   while((i=nbuf.indexOf('\n'))>=0){
     const l=nbuf.slice(0,i).trim();nbuf=nbuf.slice(i+1);
-    if(l[1]!==':')continue;const v=l.slice(2);
-    if(l[0]==='A'){const p=v.split(',');$('att').textContent='R'+p[0]+'° P'+p[1]+'°'}
-    else if(l[0]==='H'){$('alt').textContent='H '+v+' m'}
-    else if(l[0]==='B'){$('bat').textContent='B '+v+' V'}
-    else if(l[0]==='S'){const p=v.split(',');$('st').textContent=(p[0]==='1'?'ARMED':'DISARMED')+(p[2]==='1'?' ⚠LINK':'');$('st').style.color=p[0]==='1'?'#f87171':'#4ade80';$('bAh').classList.toggle('on',p[1]==='1')}
-    else if(l[0]==='E'){msg('⚠ '+v)}
+    if(l.length<3||l[1]!==':')continue;
+    const tag=l[0],v=l.slice(2);
+    if(tag==='A'){
+      const p=v.split(',');const r=parseFloat(p[0]),pt=parseFloat(p[1]);
+      if(Number.isFinite(r)&&Number.isFinite(pt)){curRoll=r;curPitch=pt;if(!$('simMode').checked)updateHorizon(r,pt)}
+    }else if(tag==='H'){
+      const h=parseFloat(v);if(Number.isFinite(h)){curAlt=h;$('alt').textContent=`H ${h.toFixed(1)}m`;$('hudAlt').textContent=`ALT ${h.toFixed(1)}m`}
+    }else if(tag==='B'){
+      const bv=parseFloat(v);if(Number.isFinite(bv))updateBat(bv);
+    }else if(tag==='S'){
+      const p=v.split(',');
+      updateArmedUI(p[0]==='1',p[2]==='1');
+      ahOn=p[1]==='1';$('bAh').classList.toggle('on',ahOn);
+    }else if(tag==='E'){
+      msg('FC: '+v,'err');
+    }
   }
+  if(nbuf.length>256)nbuf='';
 }
 async function openGatt(){
   const s=await dev.gatt.connect();const svc=await s.getPrimaryService(UART);
   rx=await svc.getCharacteristic(RXU);tx=await svc.getCharacteristic(TXU);
   await tx.startNotifications();
   tx.addEventListener('characteristicvaluechanged',e=>parseIn(new TextDecoder().decode(e.target.value)));
-  setConn(true,'ble');msg('✅ BLE connected');
+  setConn(true,'ble');msg('BLE connected — Drone ready.','ok');
 }
 async function connectBLE(){
-  if(!navigator.bluetooth){msg('❌ Web Bluetooth sirf https page + Android Chrome mein chalta hai');return}
+  if(connected&&link==='ble'&&dev&&dev.gatt.connected){
+    userBleClose=true;dev.gatt.disconnect();setConn(false);msg('BLE disconnect ho gaya.','warn');return;
+  }
+  if(!navigator.bluetooth){msg('Web Bluetooth sirf HTTPS + Android Chrome / Desktop Edge mein chalta hai.','err');return}
   try{
-    dev=await navigator.bluetooth.requestDevice({filters:[{services:[UART]},{namePrefix:'ESPDrone'}],optionalServices:[UART]});
-    dev.addEventListener('gattserverdisconnected',()=>{if(link==='ble')setConn(false);msg('⚠ BLE toota. Drone failsafe mein utar jayega')});
-    await openGatt();
-  }catch(e){msg('❌ '+e.message)}
+    userBleClose=false;
+    const picked=await navigator.bluetooth.requestDevice({filters:[{services:[UART]},{namePrefix:'ESPDrone'}],optionalServices:[UART]});
+    if(picked!==dev){dev=picked;devListenerAttached=false}
+    if(!devListenerAttached){
+      dev.addEventListener('gattserverdisconnected',()=>{
+        if(link==='ble')setConn(false);
+        if(userBleClose){userBleClose=false;return}
+        msg('⚠ BLE link toot gaya! Drone failsafe mein utar jayega.','err');
+      });
+      devListenerAttached=true;
+    }
+    closeWifi(false);await openGatt();
+  }catch(e){msg('BLE: '+e.message,'err')}
 }
-function connectWifi(){
-  if(location.protocol!=='http:'){msg('WiFi ke liye phone ko ESP-Drone WiFi se jodo, phir http://192.168.4.1 kholo');return}
-  wantWifi=true;ws=new WebSocket('ws://'+location.hostname+':81/');
-  ws.onopen=()=>{setConn(true,'wifi');msg('✅ WiFi connected')};
-  ws.onmessage=e=>parseIn(String(e.data));
-  ws.onclose=()=>{if(link==='wifi')setConn(false);if(wantWifi)setTimeout(connectWifi,1500)};
+function closeWifi(clearWant=true){
+  if(clearWant)wantWifi=false;clearTimeout(wsTimer);wsTimer=null;
+  if(ws){const old=ws;ws=null;old.onopen=null;old.onmessage=null;old.onerror=null;old.onclose=null;try{old.close()}catch(_){}}
 }
-$('bBle').onclick=connectBLE;$('bWifi').onclick=connectWifi;
-if(location.protocol==='http:'&&location.hostname&&location.hostname!=='localhost')connectWifi();
+function connectWifi(isRetry=false){
+  if(!isRetry&&connected&&link==='wifi'){closeWifi(true);setConn(false);msg('WiFi disconnect ho gaya.','warn');return}
+  if(location.protocol!=='http:'){msg('WiFi mode ke liye ESP-Drone WiFi se jodo aur http://192.168.4.1 kholo.','warn');return}
+  closeWifi(false);wantWifi=true;
+  const sock=new WebSocket('ws://'+location.hostname+':81/');ws=sock;
+  sock.onopen=()=>{if(ws!==sock)return;setConn(true,'wifi');msg('WiFi connected — Telemetry active.','ok')};
+  sock.onmessage=e=>{if(ws!==sock)return;const d=String(e.data);parseIn(d.endsWith('\n')?d:(d+'\n'))};
+  sock.onerror=()=>{if(ws===sock&&!connected)msg('WiFi connection error — ESP-Drone AP check karein.','err')};
+  sock.onclose=()=>{if(ws!==sock)return;ws=null;if(link==='wifi')setConn(false);if(wantWifi){clearTimeout(wsTimer);wsTimer=setTimeout(()=>connectWifi(true),1500)}};
+}
+$('bBle').addEventListener('click',connectBLE);
+$('bWifi').addEventListener('click',()=>connectWifi(false));
+const isLocal=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+if(location.protocol==='http:'&&location.hostname&&!isLocal)connectWifi(true);
 
-/* ---- sticks ---- */
+/* ===== Dual Virtual Joysticks (Fixed pointerId tracking for Android Chrome!) ===== */
 function mkPad(id,springX,springY){
-  const el=$(id),k=el.firstElementChild,st={x:0,y:springY?0:-1};
-  const put=()=>{const w=el.clientWidth-56;k.style.left=((st.x+1)/2*w)+'px';k.style.top=((1-(st.y+1)/2)*w)+'px'};
-  const set=e=>{const r=el.getBoundingClientRect();
+  const el=$(id),k=el.querySelector('.knob');
+  const st={x:0,y:springY?0:-1,ptr:null};
+  const put=()=>{
+    const kw=k.offsetWidth||62,mw=Math.max(10,el.clientWidth-kw),mh=Math.max(10,el.clientHeight-kw);
+    k.style.left=((st.x+1)/2*mw)+'px';
+    k.style.top=((1-(st.y+1)/2)*mh)+'px';
+  };
+  const set=e=>{
+    const r=el.getBoundingClientRect();
     st.x=Math.max(-1,Math.min(1,((e.clientX-r.left)/r.width)*2-1));
-    st.y=Math.max(-1,Math.min(1,1-((e.clientY-r.top)/r.height)*2));put()};
-  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);set(e)});
-  el.addEventListener('pointermove',e=>{if(e.buttons)set(e)});
-  const up=()=>{if(springX)st.x=0;if(springY)st.y=0;put()};
-  el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
-  st.put=put;put();return st;
+    st.y=Math.max(-1,Math.min(1,1-((e.clientY-r.top)/r.height)*2));
+    if(Math.abs(st.x)<0.05)st.x=0;
+    if(springY&&Math.abs(st.y)<0.05)st.y=0;
+    put();
+  };
+  el.addEventListener('pointerdown',e=>{e.preventDefault();st.ptr=e.pointerId;try{el.setPointerCapture(e.pointerId)}catch(_){}set(e)});
+  el.addEventListener('pointermove',e=>{if(st.ptr===e.pointerId)set(e)});
+  const up=e=>{if(e&&st.ptr!==null&&e.pointerId!==st.ptr)return;st.ptr=null;if(springX)st.x=0;if(springY)st.y=0;put()};
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,up));
+  st.put=put;st.center=()=>{if(springX)st.x=0;if(springY)st.y=0;put()};
+  window.addEventListener('resize',put);
+  put();return st;
 }
 const L=mkPad('padL',true,false),R=mkPad('padR',true,true);
-$('bT0').onclick=()=>{L.y=-1;L.put()};
+$('bT0').addEventListener('click',()=>{L.y=-1;L.put();msg('Throttle zeroed (THR 0).')});
 
+// Keyboard control (desktop testing / sim)
+const keysHeld=new Set();
+window.addEventListener('keydown',e=>{
+  if(e.target&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.code==='Space'){e.preventDefault();doKill();return}
+  keysHeld.add(e.key.toLowerCase());
+});
+window.addEventListener('keyup',e=>keysHeld.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>{keysHeld.clear();R.center()});
+
+function applyMotorMixer(thr,roll,pitch,yaw,active){
+  // Quad-X mixing visualization (0..100%)
+  const scale=v=>active?Math.max(0,Math.min(100,Math.round(v/10))):0;
+  const r=roll*0.35,p=pitch*0.35,y=yaw*0.3;
+  const m1=scale(thr-r+p-y); // FR CW
+  const m2=scale(thr+r+p+y); // FL CCW
+  const m3=scale(thr-r-p+y); // RR CCW
+  const m4=scale(thr+r-p-y); // RL CW
+  [[1,m1],[2,m2],[3,m3],[4,m4]].forEach(([i,v])=>{$('m'+i+'v').textContent=v+'%';$('m'+i+'b').style.width=v+'%'});
+}
+
+// 50ms Control & Sim Loop
+let simAlt=0;
 setInterval(()=>{
-  if(!connected)return;
-  const thr=Math.round((L.y+1)/2*1000),yaw=Math.round(L.x*500);
-  const roll=Math.round(R.x*500),pitch=-Math.round(R.y*500);   // stick upar = aage = nose neeche
-  sendRaw('C:'+thr+','+roll+','+pitch+','+yaw,true);
+  // Apply keyboard nudges gently
+  if(keysHeld.has('w'))L.y=Math.min(1,L.y+0.05);
+  if(keysHeld.has('s'))L.y=Math.max(-1,L.y-0.05);
+  if(keysHeld.has('a'))L.x=-0.7;else if(keysHeld.has('d'))L.x=0.7;else if(L.ptr===null)L.x=0;
+  if(keysHeld.has('arrowleft'))R.x=-0.7;else if(keysHeld.has('arrowright'))R.x=0.7;else if(R.ptr===null)R.x=0;
+  if(keysHeld.has('arrowup'))R.y=0.7;else if(keysHeld.has('arrowdown'))R.y=-0.7;else if(R.ptr===null)R.y=0;
+  if(keysHeld.size){L.put();R.put()}
+
+  const thr=Math.round((L.y+1)/2*1000);
+  const yaw=Math.round(L.x*500);
+  const roll=Math.round(R.x*500);
+  const pitch=-Math.round(R.y*500);
+  $('vThr').textContent=thr;$('vYaw').textContent=yaw;$('vRol').textContent=roll;$('vPit').textContent=pitch;
+
+  const isSim=$('simMode').checked;
+  if(isSim){
+    const simR=roll*0.06,simP=pitch*0.06;
+    updateHorizon(simR,simP);
+    if(isArmed&&thr>300)simAlt=Math.min(25,simAlt+(thr-450)*0.00025);
+    else if(simAlt>0)simAlt=Math.max(0,simAlt-0.06);
+    $('alt').textContent=`H ${simAlt.toFixed(1)}m`;$('hudAlt').textContent=`ALT ${simAlt.toFixed(1)}m`;
+    $('hMode').textContent='SIM MODE';
+    applyMotorMixer(thr,roll,pitch,yaw,isArmed);
+  }else{
+    $('hMode').textContent='ATTITUDE HUD';
+    applyMotorMixer(thr,roll,pitch,yaw,isArmed||thr>20);
+    if(connected)sendRaw(`C:${thr},${roll},${pitch},${yaw}`,true);
+  }
 },50);
 
-/* ---- buttons ---- */
-$('bArm').onclick=()=>sendRaw('ARM');
-$('bDis').onclick=()=>sendRaw('DISARM');
-$('bKill').onclick=()=>{L.y=-1;L.put();sendRaw('KILL')};
-$('bLand').onclick=()=>sendRaw('LAND');
-let ahOn=false;
-$('bAh').onclick=()=>{ahOn=!ahOn;sendRaw('AH:'+(ahOn?1:0))};
-document.addEventListener('visibilitychange',()=>{if(document.hidden)sendRaw('LAND')});
+/* ===== Flight Safety Buttons ===== */
+function doArm(){
+  const thr=Math.round((L.y+1)/2*1000);
+  if(thr>80){msg(`ARM BLOCKED: Throttle (${thr}) pehle 0 karo (THR 0 dabao).`,'err');return}
+  if($('simMode').checked){updateArmedUI(true,false);msg('SIM ARMED — Virtual flight practice active.','ok');return}
+  if(sendRaw('ARM'))msg('ARM command bheja — alert rahein!','warn');
+}
+function doDisarm(){
+  if($('simMode').checked){updateArmedUI(false,false);simAlt=0;msg('SIM DISARMED.');return}
+  if(sendRaw('DISARM'))msg('DISARM command bheja.','ok');
+}
+function doKill(){
+  L.y=-1;L.x=0;L.put();R.center();keysHeld.clear();
+  if($('simMode').checked){updateArmedUI(false,false);simAlt=0;msg('SIM KILL — All motors cut!','err');return}
+  sendRaw('KILL');
+  msg('EMERGENCY KILL bheja — motors cut!','err');
+}
+$('bArm').addEventListener('click',doArm);
+$('bDis').addEventListener('click',doDisarm);
+$('bKill').addEventListener('click',doKill);
+$('bKillTop').addEventListener('click',doKill);
+$('bLand').addEventListener('click',()=>{if($('simMode').checked){L.y=-0.6;L.put();msg('SIM LAND descending...','warn');return}if(sendRaw('LAND'))msg('LAND command bheja.','warn')});
+$('bAh').addEventListener('click',()=>{
+  ahOn=!ahOn;
+  if($('simMode').checked){$('bAh').classList.toggle('on',ahOn);msg('SIM ALT HOLD '+(ahOn?'ON':'OFF'));return}
+  sendRaw('AH:'+(ahOn?1:0));
+});
+$('simMode').addEventListener('change',e=>{
+  if(e.target.checked){updateBat(12.2);msg('Sim Mode ON — Sticks/Keyboard se safe practice karein.','ok')}
+  else{updateArmedUI(false,false);msg('Sim Mode OFF — Live drone mode.')}
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){R.center();keysHeld.clear();if(connected&&isArmed)sendRaw('LAND')}
+});
 
-$('bPid').onclick=()=>{
-  sendRaw('PR:'+$('rp').value+','+$('ri').value+','+$('rd').value);
-  sendRaw('PY:'+$('yp').value+','+$('yi').value+','+$('yd').value);
-  sendRaw('PA:'+$('ka').value);msg('PID bheja (temporary). Save dabao to yaad rahega');
-};
-$('bSave').onclick=()=>sendRaw('SAVE');
-$('bCal').onclick=()=>{msg('Drone level rakho, calibration ho raha hai...');sendRaw('CAL')};
-document.querySelectorAll('.tst').forEach(b=>b.onclick=()=>sendRaw('T:'+b.dataset.i+':10'));
+/* ===== FPV Camera ===== */
+try{const savedCam=localStorage.getItem('droneCamUrl');if(savedCam)$('camUrl').value=savedCam}catch(_){}
+$('hudToggle').addEventListener('change',e=>$('fpvHud').classList.toggle('hidden',!e.target.checked));
+function stopCam(){const im=$('camImg');im.removeAttribute('src');im.style.display='none';$('camPlaceholder').style.display='inline';im.dataset.on='0';$('bCam').classList.remove('on');$('bCam').textContent='Camera ON'}
+$('bCam').addEventListener('click',()=>{
+  const im=$('camImg'),url=$('camUrl').value.trim();
+  if(im.dataset.on==='1'){stopCam();msg('FPV camera band.');return}
+  if(!url){msg('ESP32-CAM stream URL likho.','warn');return}
+  try{localStorage.setItem('droneCamUrl',url)}catch(_){}
+  if(location.protocol==='https:'&&url.startsWith('http://')){
+    msg('Note: HTTPS page par HTTP camera Chrome block kar sakta hai — WiFi page (http://192.168.4.1) use karein.','warn');
+  }
+  $('camPlaceholder').style.display='none';im.style.display='block';
+  im.src=url+(url.includes('?')?'&':'?')+'t='+Date.now();
+  im.dataset.on='1';$('bCam').classList.add('on');$('bCam').textContent='Camera OFF';
+  logEv('FPV connecting: '+url);
+});
+$('camImg').addEventListener('error',()=>{if($('camImg').dataset.on==='1'){stopCam();msg('Camera nahi mila — ESP32-CAM on aur same WiFi par hai?','err')}});
 
-/* ---- camera ---- */
-$('bCam').onclick=()=>{
-  if(location.protocol!=='http:'){msg('Camera sirf http://192.168.4.1 wale page par chalta hai');return}
-  const im=$('camImg');
-  if(im.dataset.on==='1'){im.removeAttribute('src');im.dataset.on='0';$('bCam').classList.remove('on')}
-  else{im.src='http://192.168.4.100:81/stream?'+Date.now();im.dataset.on='1';$('bCam').classList.add('on')}
+/* ===== PID Tuning & Motor Test ===== */
+const PID_PRESETS={
+  smooth:{rp:0.45,ri:0.55,rd:0.002,yp:1.2,yi:0.35,yd:0,ka:3.2},
+  bal:{rp:0.6,ri:0.8,rd:0.003,yp:1.5,yi:0.5,yd:0,ka:4.0},
+  sport:{rp:0.85,ri:0.95,rd:0.005,yp:2.1,yi:0.65,yd:0.001,ka:5.5}
 };
-$('camImg').onerror=()=>msg('Camera nahi mila. ESP32-CAM on hai aur WiFi se juda hai?');
+function loadPidValues(p){Object.entries(p).forEach(([k,v])=>{if($(k))$(k).value=v})}
+try{const sp=JSON.parse(localStorage.getItem('dronePid')||'null');if(sp&&typeof sp==='object')loadPidValues(sp)}catch(_){}
+document.querySelectorAll('.pid-pre').forEach(b=>b.addEventListener('click',()=>{
+  const p=PID_PRESETS[b.dataset.pre];if(p){loadPidValues(p);$('pidOut').textContent=`Preset "${b.textContent}" loaded. Send to FC dabayein.`}
+}));
+function readPid(){
+  const keys=['rp','ri','rd','yp','yi','yd','ka'],out={};
+  for(const k of keys){
+    const n=parseFloat($(k).value);
+    if(!Number.isFinite(n)||n<0){$('pidOut').textContent=`Invalid value in ${k.toUpperCase()}`;return null}
+    out[k]=n;
+  }
+  return out;
+}
+$('bPid').addEventListener('click',()=>{
+  const p=readPid();if(!p)return;
+  const ok=sendRaw(`PR:${p.rp},${p.ri},${p.rd}`);
+  sendRaw(`PY:${p.yp},${p.yi},${p.yd}`);sendRaw(`PA:${p.ka}`);
+  $('pidOut').textContent=ok?'PID sent (temporary). Permanent ke liye Save to FC dabayein.':'Offline: connect karke Send dabayein.';
+});
+$('bSave').addEventListener('click',()=>{if(sendRaw('SAVE'))$('pidOut').textContent='SAVE command FC ko bhej diya.'});
+$('bSaveLoc').addEventListener('click',()=>{
+  const p=readPid();if(!p)return;
+  try{localStorage.setItem('dronePid',JSON.stringify(p));$('pidOut').textContent='PID preset browser mein save ho gaya.'}catch(_){}
+});
+$('bCal').addEventListener('click',()=>{if(sendRaw('CAL'))msg('Drone flat rakhein — Gyro calibration start hua...','warn')});
+document.querySelectorAll('.tst').forEach(b=>b.addEventListener('click',()=>{
+  if(isArmed){msg('BLOCKED: DISARM karke hi motor test karein!','err');return}
+  if(sendRaw(`T:${b.dataset.i}:10`)){$('tstOut').textContent=`Testing Motor M${b.dataset.i} (10% pulse)...`;logEv(`Motor test M${b.dataset.i}`)}
+}));
+
+/* ===== Built-In Interactive 3D Drone Wiring Diagram (matches Drone_wiring) ===== */
+const d3c=$('d3'),d3x=d3c.getContext('2d');
+let d3Yaw=0.58,d3Pitch=0.45,d3Zoom=1.0,d3Exp=0,d3Sel=null,d3W=600,d3H=400,d3Hit=[];
+const D3_PARTS=[
+  {id:'fc',n:'ESP32 FC',l:1,p:[0,14,0],s:[44,12,58],c:'#0f2f4a',a:'#38bdf8',info:'ESP32 DevKit: M1=G25, M2=G26, M3=G27, M4=G13, I2C=G21/22, BATT ADC=G34, VIN=5V BEC.'},
+  {id:'cam',n:'ESP32-CAM',l:2,p:[0,28,58],s:[34,14,22],c:'#4c1d95',a:'#c084fc',info:'Standalone WiFi FPV camera (5V 2A BEC + GND). Stream URL: http://192.168.4.100:81/stream.'},
+  {id:'mpu',n:'MPU-6050',l:1,p:[-58,12,-4],s:[20,8,20],c:'#0f766e',a:'#2dd4bf',info:'Gyro + Accel sensor (0x68): VCC=3V3, GND=GND, SDA=G21, SCL=G22. Mount flat with arrow forward!'},
+  {id:'bmp',n:'BMP280',l:1,p:[58,12,-4],s:[18,8,18],c:'#115e59',a:'#5eead4',info:'Barometer altitude sensor (0x76/77, ALT HOLD): VCC=3V3, GND=GND, SDA=G21, SCL=G22.'},
+  {id:'bat',n:'3S LiPo',l:-1,p:[0,-18,-4],s:[66,18,36],c:'#7f1d1d',a:'#ef4444',info:'3S LiPo battery (11.1–12.6V) feeding ESCs, 5V 2–3A BEC, and 33kΩ+10kΩ voltage divider (GPIO 34).'},
+  {id:'bec',n:'5V BEC',l:0,p:[-48,2,-52],s:[28,10,20],c:'#92400e',a:'#f59e0b',info:'Steps 3S LiPo down to clean 5V/2–3A for ESP32 VIN and ESP32-CAM 5V.'},
+  {id:'div',n:'Divider',l:0,p:[48,2,-52],s:[22,8,16],c:'#581c87',a:'#c084fc',info:'33kΩ+10kΩ voltage divider scaling 12.6V max to ~2.93V safe ADC input on GPIO 34.'},
+  {id:'m1',n:'M1 FR G25',l:0,p:[96,4,88],s:[26,20,26],c:'#1e293b',a:'#fbbf24',r:1,info:'Front-Right motor (CW spin) — ESC signal to GPIO 25.'},
+  {id:'m2',n:'M2 FL G26',l:0,p:[-96,4,88],s:[26,20,26],c:'#1e293b',a:'#f97316',r:1,info:'Front-Left motor (CCW spin) — ESC signal to GPIO 26.'},
+  {id:'m3',n:'M3 RR G27',l:0,p:[96,4,-88],s:[26,20,26],c:'#1e293b',a:'#eab308',r:1,info:'Rear-Right motor (CCW spin) — ESC signal to GPIO 27.'},
+  {id:'m4',n:'M4 RL G13',l:0,p:[-96,4,-88],s:[26,20,26],c:'#1e293b',a:'#fde047',r:1,info:'Rear-Left motor (CW spin) — ESC signal to GPIO 13.'}
+];
+const D3_MAP=Object.fromEntries(D3_PARTS.map(p=>[p.id,p]));
+const D3_WIRES=[
+  ['fc','m1','#fbbf24'],['fc','m2','#f97316'],['fc','m3','#eab308'],['fc','m4','#fde047'],
+  ['fc','mpu','#38bdf8'],['fc','bmp','#4ade80'],['bat','bec','#ef4444'],['bat','div','#ef4444'],
+  ['bec','fc','#ef4444'],['bec','cam','#ef4444'],['div','fc','#c084fc'],
+  ['bat','fc','#64748b',1],['bec','cam','#64748b',1]
+];
+function resizeD3(){
+  const r=d3c.parentElement.getBoundingClientRect();
+  if(!r.width)return;
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  d3W=r.width;d3H=r.height;d3c.width=Math.round(d3W*dpr);d3c.height=Math.round(d3H*dpr);
+  d3x.setTransform(dpr,0,0,dpr,0,0);
+  drawD3();
+}
+window.addEventListener('resize',resizeD3);
+function d3Proj(p){
+  const cy=Math.cos(d3Yaw),sy=Math.sin(d3Yaw),cp=Math.cos(d3Pitch),sp=Math.sin(d3Pitch);
+  const x1=p[0]*cy-p[2]*sy,z1=p[0]*sy+p[2]*cy;
+  const y2=p[1]*cp-z1*sp,z2=p[1]*sp+z1*cp;
+  const s=Math.min(d3W,d3H)*0.0033*d3Zoom*(620/(620-z2));
+  return{x:d3W/2+x1*s,y:d3H/2-y2*s,z:z2,s};
+}
+function d3Center(c){return[c.p[0],c.p[1]+c.l*d3Exp*0.36,c.p[2]]}
+function d3Box(c,ctr,hl){
+  const [x,y,z]=ctr,[hx,hy,hz]=[c.s[0]/2,c.s[1]/2,c.s[2]/2];
+  const v=[[x-hx,y-hy,z-hz],[x+hx,y-hy,z-hz],[x+hx,y-hy,z+hz],[x-hx,y-hy,z+hz],[x-hx,y+hy,z-hz],[x+hx,y+hy,z-hz],[x+hx,y+hy,z+hz],[x-hx,y+hy,z+hz]].map(d3Proj);
+  const fs=[[4,5,6,7],[0,3,2,1],[3,2,6,7],[0,1,5,4],[1,2,6,5],[0,3,7,4]].map((idx,k)=>({idx,k,z:idx.reduce((a,i)=>a+v[i].z,0)/4})).sort((a,b)=>a.z-b.z);
+  fs.forEach(f=>{
+    d3x.beginPath();f.idx.forEach((i,n)=>n?d3x.lineTo(v[i].x,v[i].y):d3x.moveTo(v[i].x,v[i].y));d3x.closePath();
+    d3x.fillStyle=c.c;d3x.globalAlpha=f.k===0?1:(f.k===1?0.7:0.86);d3x.fill();
+    d3x.globalAlpha=1;d3x.strokeStyle=hl?'#fde047':c.a;d3x.lineWidth=hl?2.2:1;d3x.stroke();
+  });
+}
+function drawD3(){
+  if(!$('tab-wiring').classList.contains('active'))return;
+  d3x.clearRect(0,0,d3W,d3H);
+  // Subtle X-frame arms
+  [['m1','m4'],['m2','m3']].forEach(([a,b])=>{
+    const pa=d3Proj(d3Center(D3_MAP[a])),pb=d3Proj(d3Center(D3_MAP[b]));
+    d3x.strokeStyle='rgba(212,175,106,0.34)';d3x.lineWidth=8*d3Zoom;d3x.lineCap='round';
+    d3x.beginPath();d3x.moveTo(pa.x,pa.y);d3x.lineTo(pb.x,pb.y);d3x.stroke();
+  });
+  // Rotor rings
+  ['m1','m2','m3','m4'].forEach(id=>{
+    const ctr=d3Center(D3_MAP[id]);
+    d3x.strokeStyle='rgba(237,208,144,0.42)';d3x.lineWidth=1.5;d3x.beginPath();
+    for(let i=0;i<=24;i++){const a=i/24*Math.PI*2;const pt=d3Proj([ctr[0]+Math.cos(a)*44,ctr[1]+10,ctr[2]+Math.sin(a)*44]);i?d3x.lineTo(pt.x,pt.y):d3x.moveTo(pt.x,pt.y)}
+    d3x.stroke();
+  });
+  // Wires
+  D3_WIRES.forEach(([f,t,col,dash])=>{
+    const a=d3Center(D3_MAP[f]),b=d3Center(D3_MAP[t]);
+    const pa=d3Proj(a),pb=d3Proj(b),pm=d3Proj([(a[0]+b[0])/2,Math.max(a[1],b[1])+16,(a[2]+b[2])/2]);
+    const active=!d3Sel||d3Sel===f||d3Sel===t;
+    d3x.save();d3x.globalAlpha=active?0.95:0.18;d3x.strokeStyle=col;d3x.lineWidth=active?2.4:1.2;
+    if(dash)d3x.setLineDash([5,4]);
+    d3x.beginPath();d3x.moveTo(pa.x,pa.y);d3x.quadraticCurveTo(pm.x,pm.y,pb.x,pb.y);d3x.stroke();d3x.restore();
+  });
+  // Parts back-to-front
+  d3Hit=[];
+  const sorted=D3_PARTS.map(c=>({c,ctr:d3Center(c),pr:d3Proj(d3Center(c))})).sort((a,b)=>a.pr.z-b.pr.z);
+  sorted.forEach(({c,ctr,pr})=>{d3Box(c,ctr,d3Sel===c.id);d3Hit.push({id:c.id,x:pr.x,y:pr.y,r:24,z:pr.z})});
+  // Labels
+  d3x.font='600 11px system-ui,sans-serif';d3x.textAlign='center';
+  sorted.forEach(({c,ctr})=>{
+    const tp=d3Proj([ctr[0],ctr[1]+c.s[1]/2+12,ctr[2]]);
+    const w=d3x.measureText(c.n).width+8;
+    d3x.fillStyle='rgba(9,13,20,.88)';d3x.strokeStyle=d3Sel===c.id?'#fde047':c.a;d3x.lineWidth=1;
+    d3x.beginPath();d3x.roundRect(tp.x-w/2,tp.y-8,w,16,4);d3x.fill();d3x.stroke();
+    d3x.fillStyle='#f3efe6';d3x.fillText(c.n,tp.x,tp.y+4);
+  });
+  const ft=d3Proj([0,12,118]);d3x.fillStyle='#38bdf8';d3x.font='bold 11px monospace';d3x.fillText('▲ FRONT',ft.x,ft.y);
+}
+let d3Drag=false,d3Moved=false,d3Lx=0,d3Ly=0;
+d3c.addEventListener('pointerdown',e=>{d3Drag=true;d3Moved=false;d3Lx=e.clientX;d3Ly=e.clientY;try{d3c.setPointerCapture(e.pointerId)}catch(_){}});
+d3c.addEventListener('pointermove',e=>{if(!d3Drag)return;const dx=e.clientX-d3Lx,dy=e.clientY-d3Ly;if(Math.abs(dx)+Math.abs(dy)>2)d3Moved=true;d3Yaw+=dx*0.01;d3Pitch=Math.max(-1.2,Math.min(1.42,d3Pitch+dy*0.008));d3Lx=e.clientX;d3Ly=e.clientY;drawD3()});
+d3c.addEventListener('pointerup',e=>{
+  d3Drag=false;
+  if(!d3Moved){
+    const r=d3c.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+    const hit=[...d3Hit].sort((a,b)=>b.z-a.z).find(h=>Math.hypot(mx-h.x,my-h.y)<h.r);
+    d3Sel=hit?(d3Sel===hit.id?null:hit.id):null;
+    $('d3Info').textContent=d3Sel?`${D3_MAP[d3Sel].n}: ${D3_MAP[d3Sel].info}`:'3D diagram mein kisi bhi part par click karein.';
+    drawD3();
+  }
+});
+d3c.addEventListener('wheel',e=>{e.preventDefault();d3Zoom=Math.max(0.6,Math.min(2.0,d3Zoom*(e.deltaY>0?0.92:1.09)));drawD3()},{passive:false});
+$('d3Exp').addEventListener('input',e=>{d3Exp=+e.target.value;drawD3()});
+$('d3Top').addEventListener('click',()=>{d3Yaw=0;d3Pitch=1.4;d3Zoom=1;drawD3()});
+$('d3Iso').addEventListener('click',()=>{d3Yaw=0.58;d3Pitch=0.45;d3Zoom=1;drawD3()});
+
+/* ===== PWA Install & Service Worker ===== */
+let deferredPrompt=null;
+const bInstall=$('bInstall');
+const isStandalone=window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;if(bInstall&&!isStandalone)bInstall.style.display='inline-flex'});
+if(bInstall)bInstall.addEventListener('click',async()=>{
+  if(!deferredPrompt)return;bInstall.disabled=true;
+  try{deferredPrompt.prompt();const r=await deferredPrompt.userChoice;if(r&&r.outcome==='accepted'){bInstall.style.display='none';msg('Drone Studio install ho raha hai!','ok')}}
+  catch(_){}finally{deferredPrompt=null;bInstall.disabled=false}
+});
+window.addEventListener('appinstalled',()=>{if(bInstall)bInstall.style.display='none';msg('Drone Studio installed successfully!','ok')});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||['localhost','127.0.0.1'].includes(location.hostname))){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+}
+
+// Hash deep-links (#flight, #fpv, #pid, #wiring)
+const h=(location.hash||'').replace('#','');
+if(['flight','fpv','pid','wiring'].includes(h))openTab(h);
+updateArmedUI(false,false);
+logEv('Drone Studio ready — Props hata kar testing karein.');
 </script>
 </body>
 </html>
-)rawliteral";
