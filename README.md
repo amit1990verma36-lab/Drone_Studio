@@ -1,7 +1,7 @@
-# Drone Studio (`Drone`)
+# Drone Studio (`Drone_Studio`)
 
 Luxury ESP32 Quadcopter Flight Deck & PWA (`index.html`), hosted on GitHub Pages:
-https://amit1990verma36-lab.github.io/Drone/
+https://amit1990verma36-lab.github.io/Drone_Studio/
 
 ## What Was Fixed & Added
 - **Removed stray C++ wrapper** (`const char PAGE_HTML[] PROGMEM = R"rawliteral(...`) that broke HTML `<!DOCTYPE>` and rendered raw code in Chrome.
