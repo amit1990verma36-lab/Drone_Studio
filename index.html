@@ -305,6 +305,26 @@ canvas#rlSim{width:100%;max-width:540px;display:block;margin:0 auto;border-radiu
 video#cam{width:100%;max-width:440px;display:block;margin:8px auto;border-radius:12px;background:#05070b;border:1px solid var(--line);min-height:130px}
 input[type=password]{width:100%;padding:9px 11px;border-radius:10px;border:1px solid var(--line);background:#0c1017;color:var(--ink);font-size:13px;outline:none;user-select:text;-webkit-user-select:text}
 input[type=password]:focus{border-color:var(--gold)}
+.cam-badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted)}
+.cam-badge::before{content:'';width:6px;height:6px;border-radius:50%;background:#64748b}
+.cam-badge.live{color:#bbf7d0;border-color:rgba(34,197,94,.45);background:var(--ok-dim)}
+.cam-badge.live::before{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+.cam-badge.connecting{color:#fde68a;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.14)}
+.cam-badge.connecting::before{background:var(--warn)}
+.cam-badge.err{color:#fecaca;border-color:rgba(239,68,68,.5);background:var(--err-dim)}
+.cam-badge.err::before{background:var(--err)}
+.cam-ctrl-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:520px){.cam-ctrl-grid{grid-template-columns:repeat(2,1fr)}}
+.cam-ctrl-box{padding:9px 11px;border-radius:11px;background:rgba(255,255,255,.025);border:1px solid var(--line)}
+.pip-box{display:none;max-width:340px;margin:0 auto 12px;border-radius:12px;overflow:hidden;border:1px solid var(--line-gold);background:#05070b;position:relative}
+.pip-box.on{display:block}
+.pip-box img{width:100%;display:block;max-height:190px;object-fit:contain;min-height:96px}
+.pip-hud{position:absolute;top:5px;left:8px;right:8px;display:flex;justify-content:space-between;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px;color:#edd090;text-shadow:0 1px 3px #000;pointer-events:none}
+.cam-flip-h{transform:scaleX(-1)}
+.cam-flip-v{transform:scaleY(-1)}
+.cam-flip-hv{transform:scale(-1,-1)}
+details.cam-setup{margin-top:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--line);font-size:12px}
+details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright)}
 </style>
 </head>
 <body>
@@ -382,6 +402,12 @@ input[type=password]:focus{border-color:var(--gold)}
         </div>
       </div>
 
+      <div class="pip-box" id="flightPip">
+        <div class="pip-hud"><span id="pipSt">ESP32-CAM</span><span id="pipInfo">LIVE</span></div>
+        <img id="pipImg" alt="Live FPV PiP" style="display:none">
+        <div id="pipMsg" style="padding:26px 10px;text-align:center;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">FPV Stream Offline — FPV &amp; Vision tab se start karein</div>
+      </div>
+
       <div class="grid-deck">
         <!-- Left Stick: Throttle / Yaw -->
         <div class="stick-col">
@@ -449,6 +475,7 @@ input[type=password]:focus{border-color:var(--gold)}
         <button class="btn sm" id="bTilt" type="button">Tilt Gyro</button>
         <button class="btn sm" id="bTfQuick" type="button">TF Brain</button>
         <button class="btn sm" id="bRlAssist" type="button">RL Hover Assist</button>
+        <button class="btn sm" id="bPipToggle" type="button">FPV PiP</button>
       </div>
     </div>
   </section>
@@ -589,18 +616,29 @@ input[type=password]:focus{border-color:var(--gold)}
       <div class="card">
         <div class="card-head">
           <div>
-            <h2 class="card-title">ESP32-CAM Live FPV Stream</h2>
-            <div class="card-sub">MJPEG stream over local WiFi AP</div>
+            <h2 class="card-title">ESP32-CAM FPV Center</h2>
+            <div class="card-sub">OV2640 MJPEG stream • /capture • /control API</div>
           </div>
-          <label class="check-line"><input type="checkbox" id="hudToggle" checked>HUD Overlay</label>
+          <span class="cam-badge" id="camBadge">OFFLINE</span>
         </div>
-        <div class="row-inline" style="margin-bottom:10px">
-          <input type="text" id="camUrl" value="http://192.168.4.100:81/stream" placeholder="http://192.168.4.100:81/stream">
-          <button class="btn gold sm" id="bCam" type="button">Camera ON</button>
+
+        <div class="row-inline" style="margin-bottom:6px">
+          <input type="text" id="camIp" value="192.168.4.100" placeholder="ESP32-CAM IP (e.g. 192.168.4.100)">
+          <button class="btn gold sm" id="bCam" type="button">Stream ON</button>
         </div>
-        <div class="fpv-wrap">
-          <span id="camPlaceholder" style="color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase">FPV Camera Offline</span>
-          <img id="camImg" alt="ESP32-CAM FPV feed" style="display:none">
+        <div class="chips" style="margin:4px 0 8px">
+          <button class="chip cam-pre" data-ip="192.168.4.100" type="button">Drone AP (.4.100)</button>
+          <button class="chip cam-pre" data-ip="192.168.4.2" type="button">Cam AP (.4.2)</button>
+          <button class="chip cam-pre" data-ip="192.168.1.50" type="button">Home WiFi (.1.50)</button>
+        </div>
+        <div class="row-inline" style="margin-bottom:8px">
+          <input type="text" id="camUrl" value="http://192.168.4.100:81/stream" placeholder="Stream URL">
+          <button class="btn sm" id="bCamReconn" type="button">Retry</button>
+        </div>
+
+        <div class="fpv-wrap" id="fpvWrap">
+          <span id="camPlaceholder" style="color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase">ESP32-CAM Stream Offline</span>
+          <img id="camImg" alt="ESP32-CAM FPV feed" crossorigin="anonymous" style="display:none">
           <div class="fpv-hud" id="fpvHud">
             <div class="fpv-row">
               <span id="hudArm">DISARMED</span>
@@ -613,7 +651,81 @@ input[type=password]:focus{border-color:var(--gold)}
             </div>
           </div>
         </div>
-        <p class="sm-note">Camera stream ESP32-CAM ke local HTTP address par chalta hai (<code>http://192.168.4.1</code> WiFi page ya same AP par).</p>
+
+        <div class="btn-group" style="margin-top:10px">
+          <button class="btn sm" id="bSnap" type="button">Snapshot</button>
+          <button class="btn sm" id="bCamFull" type="button">Fullscreen</button>
+          <button class="btn sm" id="bCamPip" type="button">PiP Flight</button>
+          <button class="btn gold sm" id="bAiScan" type="button">AI Vision Scan</button>
+          <label class="check-line"><input type="checkbox" id="hudToggle" checked>HUD</label>
+          <label class="check-line"><input type="checkbox" id="camAuto" checked>Auto-Retry</label>
+        </div>
+        <div class="out-box" id="camOut">Camera ready. AI Vision Scan current frame ko selected Gemini model se analyze karta hai (safe landing spot / obstacle check).</div>
+
+        <details class="cam-setup">
+          <summary>ESP32-CAM (OV2640) Module Hardware Controls</summary>
+          <div class="cam-ctrl-grid" style="margin-top:10px">
+            <div class="cam-ctrl-box">
+              <div class="field-label"><span>Resolution</span><strong id="vRes">VGA</strong></div>
+              <select id="camRes">
+                <option value="5">QVGA (320×240 Fastest)</option>
+                <option value="6">CIF (400×296)</option>
+                <option value="8" selected>VGA (640×480 Balanced)</option>
+                <option value="9">SVGA (800×600)</option>
+                <option value="10">XGA (1024×768)</option>
+                <option value="11">HD (1280×720)</option>
+              </select>
+            </div>
+            <div class="cam-ctrl-box">
+              <div class="field-label"><span>JPEG Quality (low = best)</span><strong id="vQual">12</strong></div>
+              <input type="range" id="camQual" min="10" max="63" value="12">
+            </div>
+            <div class="cam-ctrl-box">
+              <div class="field-label"><span>Flash LED (Night)</span><strong id="vFlash">0</strong></div>
+              <div class="row-inline">
+                <input type="range" id="camFlash" min="0" max="255" value="0">
+                <button class="btn xs" id="bFlash" type="button">OFF</button>
+              </div>
+            </div>
+            <div class="cam-ctrl-box">
+              <div class="field-label"><span>Special Effect</span><strong>Filter</strong></div>
+              <select id="camFx">
+                <option value="0" selected>Normal</option>
+                <option value="1">Negative</option>
+                <option value="2">Grayscale</option>
+                <option value="3">Red Tint</option>
+                <option value="4">Green Tint</option>
+                <option value="5">Blue Tint</option>
+                <option value="6">Sepia</option>
+              </select>
+            </div>
+            <div class="cam-ctrl-box">
+              <div class="field-label"><span>Brightness</span><strong id="vBri">0</strong></div>
+              <input type="range" id="camBri" min="-2" max="2" value="0">
+            </div>
+            <div class="cam-ctrl-box">
+              <div class="field-label"><span>Contrast</span><strong id="vCon">0</strong></div>
+              <input type="range" id="camCon" min="-2" max="2" value="0">
+            </div>
+          </div>
+          <div class="btn-group" style="margin-top:10px">
+            <button class="btn sm" id="bCamMirror" type="button">H-Mirror</button>
+            <button class="btn sm" id="bCamFlip" type="button">V-Flip</button>
+            <button class="btn sm" id="bCamSync" type="button">Sync /status</button>
+          </div>
+          <p class="sm-note">H-Mirror aur V-Flip hardware API + local preview dono par kaam karte hain (upside-down mount ke liye useful).</p>
+        </details>
+
+        <details class="cam-setup">
+          <summary>ESP32-CAM Wiring &amp; Firmware Guide</summary>
+          <ul class="sm-note" style="padding-left:18px;margin-top:6px">
+            <li><strong>5V Pin → 5V / 2A–3A BEC (+)</strong> (ESP32-CAM ko WiFi streaming mein high current chahiye — 3.3V mat dein).</li>
+            <li><strong>GND Pin → Common Drone GND</strong>.</li>
+            <li><strong>Firmware:</strong> Arduino IDE ka standard <code>CameraWebServer</code> (AI-Thinker ESP32-CAM) ya custom MJPEG sketch (<code>/stream</code>, <code>/capture</code>, <code>/control</code>, <code>/status</code>).</li>
+            <li><strong>Programming (upload time):</strong> FTDI USB-TTL se <code>U0R/U0T</code> aur upload ke waqt <code>IO0 → GND</code> jodein; run karne par <code>IO0</code> hata dein.</li>
+            <li><strong>HTTPS Note:</strong> Local <code>http://192.168.4.100</code> camera stream GitHub HTTPS page par Chrome mixed-content rule se block ho sakta hai — WiFi mode (<code>http://192.168.4.1</code>) par seedha chalta hai.</li>
+          </ul>
+        </details>
       </div>
 
       <div class="card">
@@ -1092,24 +1204,206 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){R.center();keysHeld.clear();if(connected&&isArmed)sendRaw('LAND')}
 });
 
-/* ===== FPV Camera ===== */
-try{const savedCam=localStorage.getItem('droneCamUrl');if(savedCam)$('camUrl').value=savedCam}catch(_){}
-$('hudToggle').addEventListener('change',e=>$('fpvHud').classList.toggle('hidden',!e.target.checked));
-function stopCam(){const im=$('camImg');im.removeAttribute('src');im.style.display='none';$('camPlaceholder').style.display='inline';im.dataset.on='0';$('bCam').classList.remove('on');$('bCam').textContent='Camera ON'}
-$('bCam').addEventListener('click',()=>{
-  const im=$('camImg'),url=$('camUrl').value.trim();
-  if(im.dataset.on==='1'){stopCam();msg('FPV camera band.');return}
-  if(!url){msg('ESP32-CAM stream URL likho.','warn');return}
-  try{localStorage.setItem('droneCamUrl',url)}catch(_){}
-  if(location.protocol==='https:'&&url.startsWith('http://')){
-    msg('Note: HTTPS page par HTTP camera Chrome block kar sakta hai — WiFi page (http://192.168.4.1) use karein.','warn');
+/* ===== ESP32-CAM Module Interface (/stream, /capture, /control, /status) ===== */
+let camRetryT=null,camWant=false,camMirror=false,camFlip=false,pipOn=false;
+try{
+  const sip=localStorage.getItem('droneCamIp');if(sip)$('camIp').value=sip;
+  const surl=localStorage.getItem('droneCamUrl');if(surl)$('camUrl').value=surl;
+}catch(_){}
+
+function camBase(){
+  const ip=$('camIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  return ip?`http://${ip}`:'http://192.168.4.100';
+}
+function syncCamUrlFromIp(){
+  const ip=$('camIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
+  if(!ip)return;
+  $('camIp').value=ip;
+  $('camUrl').value=`http://${ip}:81/stream`;
+  try{localStorage.setItem('droneCamIp',ip);localStorage.setItem('droneCamUrl',$('camUrl').value)}catch(_){}
+}
+$('camIp').addEventListener('change',syncCamUrlFromIp);
+document.querySelectorAll('.cam-pre').forEach(ch=>ch.addEventListener('click',()=>{
+  $('camIp').value=ch.dataset.ip;syncCamUrlFromIp();
+  $('camOut').textContent=`Preset selected: ${ch.dataset.ip} (${$('camUrl').value})`;
+}));
+
+function setCamBadge(state,label){
+  const b=$('camBadge');if(!b)return;
+  b.className='cam-badge'+(state?' '+state:'');
+  b.textContent=label;
+}
+function applyCamTransform(){
+  const cls=camMirror&&camFlip?'cam-flip-hv':(camMirror?'cam-flip-h':(camFlip?'cam-flip-v':''));
+  ['camImg','pipImg'].forEach(id=>{
+    const el=$(id);if(!el)return;
+    el.classList.remove('cam-flip-h','cam-flip-v','cam-flip-hv');
+    if(cls)el.classList.add(cls);
+  });
+}
+function syncPip(){
+  const pip=$('flightPip'),pim=$('pipImg'),pmsg=$('pipMsg'),im=$('camImg');
+  pip.classList.toggle('on',pipOn);
+  $('bPipToggle').classList.toggle('on',pipOn);
+  $('bCamPip').classList.toggle('on',pipOn);
+  if(pipOn&&camWant&&im.dataset.srcUrl){
+    pim.src=im.dataset.srcUrl;pim.style.display='block';pmsg.style.display='none';
+    $('pipSt').textContent='ESP32-CAM LIVE';
+  }else{
+    pim.removeAttribute('src');pim.style.display='none';pmsg.style.display='block';
+    $('pipSt').textContent='ESP32-CAM';
   }
+}
+$('bPipToggle').addEventListener('click',()=>{pipOn=!pipOn;syncPip()});
+$('bCamPip').addEventListener('click',()=>{pipOn=!pipOn;syncPip();if(pipOn)openTab('flight')});
+
+$('hudToggle').addEventListener('change',e=>$('fpvHud').classList.toggle('hidden',!e.target.checked));
+function stopCam(clearWant=true){
+  if(clearWant)camWant=false;
+  clearTimeout(camRetryT);camRetryT=null;
+  const im=$('camImg');
+  im.removeAttribute('src');im.dataset.on='0';im.dataset.srcUrl='';
+  im.style.display='none';$('camPlaceholder').style.display='inline';
+  $('bCam').classList.remove('on');$('bCam').textContent='Stream ON';
+  setCamBadge('','OFFLINE');syncPip();
+}
+function startCam(){
+  const url=$('camUrl').value.trim();
+  if(!url){msg('ESP32-CAM stream URL likho.','warn');return}
+  try{localStorage.setItem('droneCamUrl',url);localStorage.setItem('droneCamIp',$('camIp').value.trim())}catch(_){}
+  if(location.protocol==='https:'&&url.startsWith('http://')){
+    $('camOut').textContent='Note: HTTPS page par HTTP ESP32-CAM stream Chrome mixed-content rule se block ho sakta hai. WiFi mode (http://192.168.4.1) ya local file use karein.';
+  }
+  camWant=true;clearTimeout(camRetryT);
+  const im=$('camImg');
+  const fullUrl=url+(url.includes('?')?'&':'?')+'t='+Date.now();
+  im.dataset.srcUrl=fullUrl;im.dataset.on='1';
   $('camPlaceholder').style.display='none';im.style.display='block';
-  im.src=url+(url.includes('?')?'&':'?')+'t='+Date.now();
-  im.dataset.on='1';$('bCam').classList.add('on');$('bCam').textContent='Camera OFF';
-  logEv('FPV connecting: '+url);
+  im.src=fullUrl;
+  $('bCam').classList.add('on');$('bCam').textContent='Stream OFF';
+  setCamBadge('connecting','CONNECTING');
+  syncPip();logEv('ESP32-CAM connecting: '+url);
+}
+$('bCam').addEventListener('click',()=>{if($('camImg').dataset.on==='1'){stopCam(true);msg('ESP32-CAM band.')}else startCam()});
+$('bCamReconn').addEventListener('click',()=>{stopCam(false);startCam()});
+$('camImg').addEventListener('load',()=>{
+  if($('camImg').dataset.on==='1'){setCamBadge('live','LIVE');$('camOut').textContent='ESP32-CAM live stream connected.';logEv('ESP32-CAM LIVE','ok')}
 });
-$('camImg').addEventListener('error',()=>{if($('camImg').dataset.on==='1'){stopCam();msg('Camera nahi mila — ESP32-CAM on aur same WiFi par hai?','err')}});
+$('camImg').addEventListener('error',()=>{
+  if($('camImg').dataset.on!=='1')return;
+  setCamBadge('err','ERROR');
+  $('camOut').textContent='Camera stream nahi mila — ESP32-CAM power (5V 2A) aur WiFi IP check karein.';
+  const im=$('camImg');im.style.display='none';$('camPlaceholder').style.display='inline';
+  if(camWant&&$('camAuto').checked){
+    clearTimeout(camRetryT);
+    camRetryT=setTimeout(()=>{if(camWant)startCam()},3000);
+  }else{stopCam(true)}
+});
+
+// Fullscreen FPV
+$('bCamFull').addEventListener('click',()=>{
+  const w=$('fpvWrap');
+  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+  else if(w.requestFullscreen)w.requestFullscreen().catch(()=>{});
+  else msg('Fullscreen is browser mein support nahi.','warn');
+});
+
+// Hardware Control API (/control?var=...&val=...)
+async function setCamVar(name,val){
+  const url=`${camBase()}/control?var=${encodeURIComponent(name)}&val=${encodeURIComponent(val)}`;
+  try{
+    const r=await fetch(url,{mode:'cors'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    $('camOut').textContent=`Camera updated: ${name} = ${val}`;
+    return true;
+  }catch(e){
+    $('camOut').textContent=`${name}=${val} local preview set (ESP32-CAM /control offline ya CORS off).`;
+    return false;
+  }
+}
+const RES_NAMES={'5':'QVGA','6':'CIF','8':'VGA','9':'SVGA','10':'XGA','11':'HD'};
+$('camRes').addEventListener('change',e=>{$('vRes').textContent=RES_NAMES[e.target.value]||e.target.value;setCamVar('framesize',e.target.value)});
+let qT=null;
+$('camQual').addEventListener('input',e=>{$('vQual').textContent=e.target.value;clearTimeout(qT);qT=setTimeout(()=>setCamVar('quality',e.target.value),180)});
+let fT=null;
+$('camFlash').addEventListener('input',e=>{
+  const v=+e.target.value;$('vFlash').textContent=v;
+  $('bFlash').textContent=v>0?'ON':'OFF';$('bFlash').classList.toggle('on',v>0);
+  clearTimeout(fT);fT=setTimeout(()=>setCamVar('led_intensity',v),120);
+});
+$('bFlash').addEventListener('click',()=>{
+  const on=+$('camFlash').value===0?200:0;
+  $('camFlash').value=on;$('vFlash').textContent=on;
+  $('bFlash').textContent=on?'ON':'OFF';$('bFlash').classList.toggle('on',on>0);
+  setCamVar('led_intensity',on);
+});
+$('camFx').addEventListener('change',e=>setCamVar('special_effect',e.target.value));
+$('camBri').addEventListener('input',e=>{$('vBri').textContent=e.target.value;setCamVar('brightness',e.target.value)});
+$('camCon').addEventListener('input',e=>{$('vCon').textContent=e.target.value;setCamVar('contrast',e.target.value)});
+$('bCamMirror').addEventListener('click',()=>{camMirror=!camMirror;$('bCamMirror').classList.toggle('on',camMirror);applyCamTransform();setCamVar('hmirror',camMirror?1:0)});
+$('bCamFlip').addEventListener('click',()=>{camFlip=!camFlip;$('bCamFlip').classList.toggle('on',camFlip);applyCamTransform();setCamVar('vflip',camFlip?1:0)});
+$('bCamSync').addEventListener('click',async()=>{
+  try{
+    const r=await fetch(`${camBase()}/status`);if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(j.framesize!=null){$('camRes').value=String(j.framesize);$('vRes').textContent=RES_NAMES[String(j.framesize)]||j.framesize}
+    if(j.quality!=null){$('camQual').value=j.quality;$('vQual').textContent=j.quality}
+    if(j.brightness!=null){$('camBri').value=j.brightness;$('vBri').textContent=j.brightness}
+    if(j.contrast!=null){$('camCon').value=j.contrast;$('vCon').textContent=j.contrast}
+    if(j.special_effect!=null)$('camFx').value=String(j.special_effect);
+    if(j.led_intensity!=null){$('camFlash').value=j.led_intensity;$('vFlash').textContent=j.led_intensity;$('bFlash').textContent=j.led_intensity>0?'ON':'OFF';$('bFlash').classList.toggle('on',j.led_intensity>0)}
+    camMirror=!!j.hmirror;camFlip=!!j.vflip;
+    $('bCamMirror').classList.toggle('on',camMirror);$('bCamFlip').classList.toggle('on',camFlip);applyCamTransform();
+    $('camOut').textContent='ESP32-CAM /status synced!';
+  }catch(e){$('camOut').textContent='Sync fail: '+e.message}
+});
+
+// Snapshot capture (/capture endpoint or canvas fallback)
+async function grabCamBase64(){
+  try{
+    const r=await fetch(`${camBase()}/capture?t=${Date.now()}`);
+    if(r.ok){
+      const blob=await r.blob();
+      return await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res({blob,b64:String(fr.result).split(',')[1],mime:blob.type||'image/jpeg'});fr.onerror=rej;fr.readAsDataURL(blob)});
+    }
+  }catch(_){}
+  const im=$('camImg');
+  if(im.dataset.on==='1'&&im.naturalWidth>0){
+    const cv=document.createElement('canvas');cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+    cv.getContext('2d').drawImage(im,0,0);
+    const dataUrl=cv.toDataURL('image/jpeg',0.85);
+    return {blob:null,dataUrl,b64:dataUrl.split(',')[1],mime:'image/jpeg'};
+  }
+  throw new Error('ESP32-CAM frame nahi mila (/capture offline).');
+}
+$('bSnap').addEventListener('click',async()=>{
+  try{
+    const f=await grabCamBase64();
+    const a=document.createElement('a');
+    a.href=f.dataUrl||URL.createObjectURL(f.blob);
+    a.download=`drone-snap-${Date.now()}.jpg`;a.click();
+    $('camOut').textContent='Snapshot download ho gaya!';logEv('ESP32-CAM snapshot saved','ok');
+  }catch(e){$('camOut').textContent='Snapshot error: '+e.message}
+});
+
+// Gemini AI Vision Scan (analyzes current ESP32-CAM frame!)
+$('bAiScan').addEventListener('click',async()=>{
+  const key=$('apikey').value.trim(),model=$('aiModel').value||'gemini-3.5-flash-lite';
+  if(!key){$('camOut').textContent='AI Vision Scan ke liye pehle "AI & TF Brain" tab mein Gemini API key daalein.';return}
+  $('bAiScan').disabled=true;$('camOut').textContent=`Frame capture & analyzing (${model})...`;
+  try{
+    const f=await grabCamBase64();
+    const prompt='Tum drone ke FPV camera analyst ho. Chhote 1-2 Hinglish sentences mein batao: is frame mein kya dikh raha hai, koi obstacle hai kya, aur kya ye safe landing spot lag raha hai?';
+    const r=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({contents:[{role:'user',parts:[{text:prompt},{inlineData:{mimeType:f.mime,data:f.b64}}]}]})
+    });
+    const j=await r.json();if(!r.ok)throw new Error(j.error?.message||('HTTP '+r.status));
+    const reply=j.candidates?.[0]?.content?.parts?.[0]?.text||'No response';
+    $('camOut').textContent='AI Vision: '+reply;logEv('AI Vision: '+reply,'ok');speak(reply);
+  }catch(e){$('camOut').textContent='AI Vision error: '+e.message}
+  finally{$('bAiScan').disabled=false}
+});
 
 /* ===== PID Tuning & Motor Test ===== */
 const PID_PRESETS={
