@@ -398,7 +398,7 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
           <button class="btn big red" id="bKill" type="button">KILL</button>
         </div>
         <div class="btn-group">
-          <button class="btn sm" id="bAh" type="button">ALT HOLD</button>
+          <button class="btn sm" id="bAh" type="button" style="display:none" title="BMP280 removed">ALT HOLD</button>
           <button class="btn sm" id="bLand" type="button">LAND</button>
           <button class="btn sm" id="bT0" type="button">THR 0</button>
         </div>
@@ -914,25 +914,25 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
       <div class="w3d-wrap">
         <canvas id="d3"></canvas>
       </div>
-      <div class="out-box" id="d3Info">3D diagram mein kisi bhi part (ESP32 FC, ESP32-CAM, MPU-6050, BMP280, 3S LiPo, 5V BEC, Divider, M1–M4) par click karein.</div>
+      <div class="out-box" id="d3Info">3D diagram mein kisi bhi part (C3 SuperMini FC, ESP32-CAM, MPU-6050, 1S 1200mAh LiPo, 5V Boost, Divider, M1–M4) par click karein.</div>
     </div>
 
     <div class="grid-2" style="margin-top:14px">
       <div class="card">
-        <h2 class="card-title" style="margin-bottom:10px">Complete Color-Coded Pin Table</h2>
+        <h2 class="card-title" style="margin-bottom:10px">Complete Color-Coded Pin Table (C3 SuperMini)</h2>
         <div style="overflow-x:auto">
           <table class="pin-table">
-            <thead><tr><th>Component</th><th>ESP32 / Rail Pin</th><th>Wire Color</th></tr></thead>
+            <thead><tr><th>Component</th><th>C3 SuperMini / Rail Pin</th><th>Wire Color</th></tr></thead>
             <tbody>
-              <tr><td>M1 FR (CW) ESC</td><td><code>GPIO 25</code></td><td><span class="swatch" style="background:#fbbf24"></span>Amber/Yellow</td></tr>
-              <tr><td>M2 FL (CCW) ESC</td><td><code>GPIO 26</code></td><td><span class="swatch" style="background:#f97316"></span>Orange</td></tr>
-              <tr><td>M3 RR (CCW) ESC</td><td><code>GPIO 27</code></td><td><span class="swatch" style="background:#eab308"></span>Gold</td></tr>
-              <tr><td>M4 RL (CW) ESC</td><td><code>GPIO 13</code></td><td><span class="swatch" style="background:#fde047"></span>Light Yellow</td></tr>
-              <tr><td>MPU-6050 (<code>0x68</code>)</td><td><code>SDA 21, SCL 22, 3V3, GND</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
-              <tr><td>BMP280 (<code>0x76/77</code>)</td><td><code>SDA 21, SCL 22, 3V3, GND</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
-              <tr><td>3S LiPo Divider (<code>33kΩ+10kΩ</code>)</td><td><code>GPIO 34</code> (ADC, max ~2.9V)</td><td><span class="swatch" style="background:#c084fc"></span>Violet</td></tr>
-              <tr><td>5V 2A–3A BEC</td><td><code>ESP32 VIN + CAM 5V</code></td><td><span class="swatch" style="background:#ef4444"></span>Red</td></tr>
-              <tr><td>Common Ground</td><td>All boards + Battery <code>−</code></td><td><span class="swatch" style="background:#64748b"></span>Black (dashed)</td></tr>
+              <tr><td>M1 FR (CW) N-MOSFET</td><td><code>GPIO 0</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#fbbf24"></span>Amber/Yellow</td></tr>
+              <tr><td>M2 FL (CCW) N-MOSFET</td><td><code>GPIO 1</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#f97316"></span>Orange</td></tr>
+              <tr><td>M3 RR (CCW) N-MOSFET</td><td><code>GPIO 3</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#eab308"></span>Gold</td></tr>
+              <tr><td>M4 RL (CW) N-MOSFET</td><td><code>GPIO 10</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#fde047"></span>Light Yellow</td></tr>
+              <tr><td>MPU-6050 (<code>0x68</code>)</td><td><code>SDA G6, SCL G7, 3.3V, GND</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
+              <tr><td>1S LiPo Divider (<code>100kΩ+100kΩ</code>)</td><td><code>GPIO 4</code> (ADC1, max 2.10V)</td><td><span class="swatch" style="background:#c084fc"></span>Violet</td></tr>
+              <tr><td>5V 2A Boost Converter</td><td><code>C3 5V + CAM 5V</code> (from 1S!)</td><td><span class="swatch" style="background:#ef4444"></span>Red</td></tr>
+              <tr><td>Status LED (Onboard)</td><td><code>GPIO 8</code> (active LOW)</td><td><span class="swatch" style="background:#60a5fa"></span>Blue</td></tr>
+              <tr><td>Common Ground</td><td>All boards + 1S LiPo <code>−</code></td><td><span class="swatch" style="background:#64748b"></span>Black (dashed)</td></tr>
             </tbody>
           </table>
         </div>
@@ -941,18 +941,18 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
       <div class="card">
         <h2 class="card-title" style="margin-bottom:10px">Pre-Flight Safety &amp; Protocol</h2>
         <ul class="sm-note" style="padding-left:18px;margin-bottom:12px">
-          <li><strong>ESP32-CAM alag rakhein:</strong> Flight Controller par video stream mat chalao — loop lag se crash ho sakta hai.</li>
-          <li><strong>BEC rating:</strong> ESP32-CAM WiFi TX spikes ke liye minimum <strong>5V / 2A–3A</strong> stable BEC zaroori hai.</li>
-          <li><strong>3S LiPo Divider check:</strong> <code>12.6V</code> full charge par <code>10k/(33k+10k) × 12.6 ≈ 2.93V</code> (ESP32 ADC safe).</li>
-          <li><strong>Voltage Alarms:</strong> <code>&lt; 10.8V</code> Warning • <code>&lt; 10.2V</code> Land immediately!</li>
+          <li><strong>BMP280 removed:</strong> Final build uses <strong>MPU-6050 only</strong> (manual/stabilized flight, no barometer).</li>
+          <li><strong>1S Power Rule:</strong> Brushed coreless motors (720/8520) run via <strong>N-MOSFET + 1N5819 flyback diode + 10kΩ pull-down</strong>. Use <strong>5V / 2A Boost</strong> for C3 + ESP32-CAM!</li>
+          <li><strong>1S LiPo Divider check:</strong> <code>4.2V</code> full charge par <code>100k/(100k+100k) × 4.2 = 2.10V</code> (C3 ADC safe).</li>
+          <li><strong>USB Safety:</strong> External <code>5V</code> aur USB-C <strong>ek saath mat lagao</strong>!</li>
+          <li><strong>Voltage Alarms (1S):</strong> <code>&lt; 3.55V</code> Warning • <code>&lt; 3.35V</code> Land immediately!</li>
         </ul>
         <table class="pin-table">
           <thead><tr><th>Command</th><th>Function</th></tr></thead>
           <tbody>
             <tr><td><code>C:thr,rol,pit,yaw</code></td><td>50ms flight stick packet (0..1000, -500..500)</td></tr>
             <tr><td><code>ARM / DISARM / KILL / LAND</code></td><td>Motor arm/safety controls</td></tr>
-            <tr><td><code>AH:0|1</code></td><td>Altitude hold toggle (BMP280)</td></tr>
-            <tr><td><code>PR / PY / PA / SAVE / CAL</code></td><td>PID tuning, EEPROM save &amp; gyro cal</td></tr>
+            <tr><td><code>PR / PY / PA / SAVE / CAL</code></td><td>PID tuning, NVS save &amp; gyro cal</td></tr>
             <tr><td><code>T:1..4:10</code></td><td>10% pulse motor direction test</td></tr>
           </tbody>
         </table>
@@ -1020,14 +1020,14 @@ function updateHorizon(r,p){
 }
 function updateBat(v){
   curBat=v;
-  const pct=Math.max(0,Math.min(100,Math.round(((v-9.9)/(12.6-9.9))*100)));
-  $('bat').textContent=`${v.toFixed(1)}V`;
-  $('hudBat').textContent=`BAT ${v.toFixed(1)}V (${pct}%)`;
+  const pct=Math.max(0,Math.min(100,Math.round(((v-3.30)/(4.20-3.30))*100)));
+  $('bat').textContent=`1S ${v.toFixed(2)}V`;
+  $('hudBat').textContent=`1S ${v.toFixed(2)}V (${pct}%)`;
   const fill=$('batFill');fill.style.width=pct+'%';
-  fill.style.background=v<10.3?'#ef4444':v<10.9?'#f59e0b':'#22c55e';
-  if(v<10.8&&v>5&&Date.now()-lastLowWarn>12000){
+  fill.style.background=v<3.35?'#ef4444':v<3.55?'#f59e0b':'#22c55e';
+  if(v<3.55&&v>2.5&&Date.now()-lastLowWarn>12000){
     lastLowWarn=Date.now();
-    msg(v<10.2?`CRITICAL Battery ${v.toFixed(1)}V — Turant LAND karo!`:`Low Battery ${v.toFixed(1)}V — Return / Land`,'err');
+    msg(v<3.35?`CRITICAL 1S LiPo ${v.toFixed(2)}V — Turant LAND karo!`:`Low 1S LiPo ${v.toFixed(2)}V — Return / Land`,'err');
   }
 }
 function setConn(v,k){
@@ -1279,7 +1279,7 @@ $('bAh').addEventListener('click',()=>{
   sendRaw('AH:'+(ahOn?1:0));
 });
 $('simMode').addEventListener('change',e=>{
-  if(e.target.checked){updateBat(12.2);msg('Sim Mode ON — Sticks/Keyboard se safe practice karein.','ok')}
+  if(e.target.checked){updateBat(4.05);msg('Sim Mode ON — Sticks/Keyboard se safe practice karein.','ok')}
   else{updateArmedUI(false,false);msg('Sim Mode OFF — Live drone mode.')}
 });
 document.addEventListener('visibilitychange',()=>{
@@ -1530,26 +1530,25 @@ document.querySelectorAll('.tst').forEach(b=>b.addEventListener('click',()=>{
   if(sendRaw(`T:${b.dataset.i}:10`)){$('tstOut').textContent=`Testing Motor M${b.dataset.i} (10% pulse)...`;logEv(`Motor test M${b.dataset.i}`)}
 }));
 
-/* ===== Built-In Interactive 3D Drone Wiring Diagram (matches Drone_wiring) ===== */
+/* ===== Built-In Interactive 3D Drone Wiring Diagram (C3 SuperMini • 1S 1200mAh • NO BMP280) ===== */
 const d3c=$('d3'),d3x=d3c.getContext('2d');
 let d3Yaw=0.58,d3Pitch=0.45,d3Zoom=1.0,d3Exp=0,d3Sel=null,d3W=600,d3H=400,d3Hit=[];
 const D3_PARTS=[
-  {id:'fc',n:'ESP32 FC',l:1,p:[0,14,0],s:[44,12,58],c:'#0f2f4a',a:'#38bdf8',info:'ESP32 DevKit: M1=G25, M2=G26, M3=G27, M4=G13, I2C=G21/22, BATT ADC=G34, VIN=5V BEC.'},
-  {id:'cam',n:'ESP32-CAM',l:2,p:[0,28,58],s:[34,14,22],c:'#4c1d95',a:'#c084fc',info:'Standalone WiFi FPV camera (5V 2A BEC + GND). Stream URL: http://192.168.4.100:81/stream.'},
-  {id:'mpu',n:'MPU-6050',l:1,p:[-58,12,-4],s:[20,8,20],c:'#0f766e',a:'#2dd4bf',info:'Gyro + Accel sensor (0x68): VCC=3V3, GND=GND, SDA=G21, SCL=G22. Mount flat with arrow forward!'},
-  {id:'bmp',n:'BMP280',l:1,p:[58,12,-4],s:[18,8,18],c:'#115e59',a:'#5eead4',info:'Barometer altitude sensor (0x76/77, ALT HOLD): VCC=3V3, GND=GND, SDA=G21, SCL=G22.'},
-  {id:'bat',n:'3S LiPo',l:-1,p:[0,-18,-4],s:[66,18,36],c:'#7f1d1d',a:'#ef4444',info:'3S LiPo battery (11.1–12.6V) feeding ESCs, 5V 2–3A BEC, and 33kΩ+10kΩ voltage divider (GPIO 34).'},
-  {id:'bec',n:'5V BEC',l:0,p:[-48,2,-52],s:[28,10,20],c:'#92400e',a:'#f59e0b',info:'Steps 3S LiPo down to clean 5V/2–3A for ESP32 VIN and ESP32-CAM 5V.'},
-  {id:'div',n:'Divider',l:0,p:[48,2,-52],s:[22,8,16],c:'#581c87',a:'#c084fc',info:'33kΩ+10kΩ voltage divider scaling 12.6V max to ~2.93V safe ADC input on GPIO 34.'},
-  {id:'m1',n:'M1 FR G25',l:0,p:[96,4,88],s:[26,20,26],c:'#1e293b',a:'#fbbf24',r:1,info:'Front-Right motor (CW spin) — ESC signal to GPIO 25.'},
-  {id:'m2',n:'M2 FL G26',l:0,p:[-96,4,88],s:[26,20,26],c:'#1e293b',a:'#f97316',r:1,info:'Front-Left motor (CCW spin) — ESC signal to GPIO 26.'},
-  {id:'m3',n:'M3 RR G27',l:0,p:[96,4,-88],s:[26,20,26],c:'#1e293b',a:'#eab308',r:1,info:'Rear-Right motor (CCW spin) — ESC signal to GPIO 27.'},
-  {id:'m4',n:'M4 RL G13',l:0,p:[-96,4,-88],s:[26,20,26],c:'#1e293b',a:'#fde047',r:1,info:'Rear-Left motor (CW spin) — ESC signal to GPIO 13.'}
+  {id:'fc',n:'C3 SuperMini',l:1,p:[0,14,0],s:[36,10,48],c:'#0f2f4a',a:'#38bdf8',info:'ESP32-C3 SuperMini (BLE only): M1=G0, M2=G1, M3=G3, M4=G10, I2C=G6/G7, 1S ADC=G4, LED=G8, 5V=Boost.'},
+  {id:'cam',n:'ESP32-CAM',l:2,p:[0,28,58],s:[34,14,22],c:'#4c1d95',a:'#c084fc',info:'Standalone Wi-Fi AP "ESP32-CAM-FPV" (5V 2A Boost + GND). Stream URL: http://192.168.4.1:81/stream.'},
+  {id:'mpu',n:'MPU-6050',l:1,p:[-58,12,-4],s:[20,8,20],c:'#0f766e',a:'#2dd4bf',info:'Gyro + Accel sensor (0x68, NO BMP280): VCC=3.3V, GND=GND, SDA=G6, SCL=G7. Mount flat arrow forward!'},
+  {id:'bat',n:'1S 1200mAh',l:-1,p:[0,-18,-4],s:[66,14,34],c:'#7f1d1d',a:'#ef4444',info:'1S LiPo 1200mAh (3.7V nom / 4.2V full): feeds coreless motors, 5V Boost, and 100kΩ+100kΩ divider (GPIO 4).'},
+  {id:'bec',n:'5V Boost',l:0,p:[-48,2,-52],s:[28,10,20],c:'#92400e',a:'#f59e0b',info:'5V / 2A Boost converter (steps 1S 3.7–4.2V up to clean 5V for C3 SuperMini 5V & ESP32-CAM 5V).'},
+  {id:'div',n:'Divider',l:0,p:[48,2,-52],s:[22,8,16],c:'#581c87',a:'#c084fc',info:'100kΩ+100kΩ voltage divider scaling 4.2V max to 2.10V safe ADC input on GPIO 4 (ADC1_CH4).'},
+  {id:'m1',n:'M1 FR G0',l:0,p:[96,4,88],s:[26,20,26],c:'#1e293b',a:'#fbbf24',r:1,info:'Front-Right 1S coreless motor (CW spin) — N-MOSFET Gate → GPIO 0 (+10kΩ pull-down & 1N5819 diode).'},
+  {id:'m2',n:'M2 FL G1',l:0,p:[-96,4,88],s:[26,20,26],c:'#1e293b',a:'#f97316',r:1,info:'Front-Left 1S coreless motor (CCW spin) — N-MOSFET Gate → GPIO 1 (+10kΩ pull-down & 1N5819 diode).'},
+  {id:'m3',n:'M3 RR G3',l:0,p:[96,4,-88],s:[26,20,26],c:'#1e293b',a:'#eab308',r:1,info:'Rear-Right 1S coreless motor (CCW spin) — N-MOSFET Gate → GPIO 3 (+10kΩ pull-down & 1N5819 diode).'},
+  {id:'m4',n:'M4 RL G10',l:0,p:[-96,4,-88],s:[26,20,26],c:'#1e293b',a:'#fde047',r:1,info:'Rear-Left 1S coreless motor (CW spin) — N-MOSFET Gate → GPIO 10 (+10kΩ pull-down & 1N5819 diode).'}
 ];
 const D3_MAP=Object.fromEntries(D3_PARTS.map(p=>[p.id,p]));
 const D3_WIRES=[
   ['fc','m1','#fbbf24'],['fc','m2','#f97316'],['fc','m3','#eab308'],['fc','m4','#fde047'],
-  ['fc','mpu','#38bdf8'],['fc','bmp','#4ade80'],['bat','bec','#ef4444'],['bat','div','#ef4444'],
+  ['fc','mpu','#38bdf8'],['bat','bec','#ef4444'],['bat','div','#ef4444'],
   ['bec','fc','#ef4444'],['bec','cam','#ef4444'],['div','fc','#c084fc'],
   ['bat','fc','#64748b',1],['bec','cam','#64748b',1]
 ];
