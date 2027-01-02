@@ -919,23 +919,25 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
 
     <div class="grid-2" style="margin-top:14px">
       <div class="card">
-        <h2 class="card-title" style="margin-bottom:10px">Complete Color-Coded Pin Table (C3 SuperMini)</h2>
+        <h2 class="card-title" style="margin-bottom:4px">Complete Color-Coded Pin Table (C3 SuperMini)</h2>
+        <div class="card-sub" style="margin-bottom:10px">Left: 5V, G, 3.3, 4, 3, 2, 1, 0 • Right: 5, 6, 7, 8, 9, 10, 20, 21</div>
         <div style="overflow-x:auto">
           <table class="pin-table">
-            <thead><tr><th>Component</th><th>C3 SuperMini / Rail Pin</th><th>Wire Color</th></tr></thead>
+            <thead><tr><th>Component</th><th>C3 SuperMini Pin (Pos)</th><th>Wire Color</th></tr></thead>
             <tbody>
-              <tr><td>M1 FR (CW) N-MOSFET</td><td><code>GPIO 0</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#fbbf24"></span>Amber/Yellow</td></tr>
-              <tr><td>M2 FL (CCW) N-MOSFET</td><td><code>GPIO 1</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#f97316"></span>Orange</td></tr>
-              <tr><td>M3 RR (CCW) N-MOSFET</td><td><code>GPIO 3</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#eab308"></span>Gold</td></tr>
-              <tr><td>M4 RL (CW) N-MOSFET</td><td><code>GPIO 10</code> (+10kΩ GND)</td><td><span class="swatch" style="background:#fde047"></span>Light Yellow</td></tr>
-              <tr><td>MPU-6050 (<code>0x68</code>)</td><td><code>SDA G6, SCL G7, 3.3V, GND</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
-              <tr><td>1S LiPo Divider (<code>100kΩ+100kΩ</code>)</td><td><code>GPIO 4</code> (ADC1, max 2.10V)</td><td><span class="swatch" style="background:#c084fc"></span>Violet</td></tr>
-              <tr><td>5V 2A Boost Converter</td><td><code>C3 5V + CAM 5V</code> (from 1S!)</td><td><span class="swatch" style="background:#ef4444"></span>Red</td></tr>
-              <tr><td>Status LED (Onboard)</td><td><code>GPIO 8</code> (active LOW)</td><td><span class="swatch" style="background:#60a5fa"></span>Blue</td></tr>
+              <tr><td>M1 FR (CW) N-MOSFET</td><td><code>GPIO 0</code> (L8 • +10kΩ G)</td><td><span class="swatch" style="background:#fbbf24"></span>Amber/Yellow</td></tr>
+              <tr><td>M2 FL (CCW) N-MOSFET</td><td><code>GPIO 1</code> (L7 • +10kΩ G)</td><td><span class="swatch" style="background:#f97316"></span>Orange</td></tr>
+              <tr><td>M3 RR (CCW) N-MOSFET</td><td><code>GPIO 3</code> (L5 • +10kΩ G)</td><td><span class="swatch" style="background:#eab308"></span>Gold</td></tr>
+              <tr><td>M4 RL (CW) N-MOSFET</td><td><code>GPIO 10</code> (R6 • +10kΩ G)</td><td><span class="swatch" style="background:#fde047"></span>Light Yellow</td></tr>
+              <tr><td>MPU-6050 (<code>0x68</code>)</td><td><code>SDA G6(R2), SCL G7(R3), 3.3(L3), G(L2)</code></td><td><span class="swatch" style="background:#38bdf8"></span>Sky / <span class="swatch" style="background:#4ade80"></span>Green</td></tr>
+              <tr><td>1S LiPo Divider (<code>100kΩ+100kΩ</code>)</td><td><code>GPIO 4</code> (L4 • ADC1, max 2.10V)</td><td><span class="swatch" style="background:#c084fc"></span>Violet</td></tr>
+              <tr><td>5V 2A Boost Converter</td><td><code>C3 5V(L1) + CAM 5V</code> (from 1S!)</td><td><span class="swatch" style="background:#ef4444"></span>Red</td></tr>
+              <tr><td>Status LED (Onboard)</td><td><code>GPIO 8</code> (R4 • active LOW)</td><td><span class="swatch" style="background:#60a5fa"></span>Blue</td></tr>
               <tr><td>Common Ground</td><td>All boards + 1S LiPo <code>−</code></td><td><span class="swatch" style="background:#64748b"></span>Black (dashed)</td></tr>
             </tbody>
           </table>
         </div>
+        <p class="sm-note" style="margin-top:8px">Free pins: <code>G2(L6), G5(R1), G9(R5 BOOT), G20(R7), G21(R8)</code></p>
       </div>
 
       <div class="card">
