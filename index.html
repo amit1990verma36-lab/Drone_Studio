@@ -359,7 +359,7 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
 
 <main class="shell">
   <div class="status-banner" id="msgBar">
-    <span id="msg">Pehle props hata kar test karein. Phir Connect BLE / WiFi ya Sim Mode chalu karein.</span>
+    <span id="msg">Final Setup: Drone FC = <strong>BLE</strong> (<code>ESPDrone-FC</code>) • Camera = <strong>Wi-Fi</strong> (<code>ESP32-CAM-FPV</code> / <code>192.168.4.1</code>). Props hata kar test karein!</span>
   </div>
 
   <!-- Connection & PWA Strip -->
@@ -367,7 +367,9 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
     <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
       <div class="btn-group">
         <button class="btn gold sm" id="bBle" type="button">Connect BLE</button>
-        <button class="btn sm" id="bWifi" type="button">Connect WiFi</button>
+        <button class="btn sm" id="bCamTop" type="button">FPV Stream</button>
+        <button class="btn sm" id="bWifi" type="button" style="display:none">Connect WiFi</button>
+        <input type="text" id="fcIp" value="192.168.4.1" aria-label="Flight Controller IP" style="display:none">
         <button class="btn sm gold" id="bInstall" type="button" style="display:none">Install App</button>
       </div>
       <div class="btn-group">
@@ -624,16 +626,16 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
         </div>
 
         <div class="row-inline" style="margin-bottom:6px">
-          <input type="text" id="camIp" value="192.168.4.100" placeholder="ESP32-CAM IP (e.g. 192.168.4.100)">
+          <input type="text" id="camIp" value="192.168.4.1" placeholder="ESP32-CAM IP (e.g. 192.168.4.1)">
           <button class="btn gold sm" id="bCam" type="button">Stream ON</button>
         </div>
         <div class="chips" style="margin:4px 0 8px">
-          <button class="chip cam-pre" data-ip="192.168.4.100" type="button">Drone AP (.4.100)</button>
-          <button class="chip cam-pre" data-ip="192.168.4.2" type="button">Cam AP (.4.2)</button>
+          <button class="chip cam-pre" data-ip="192.168.4.1" type="button">Cam AP (.4.1)</button>
+          <button class="chip cam-pre" data-ip="192.168.4.100" type="button">Alt (.4.100)</button>
           <button class="chip cam-pre" data-ip="192.168.1.50" type="button">Home WiFi (.1.50)</button>
         </div>
         <div class="row-inline" style="margin-bottom:8px">
-          <input type="text" id="camUrl" value="http://192.168.4.100:81/stream" placeholder="Stream URL">
+          <input type="text" id="camUrl" value="http://192.168.4.1:81/stream" placeholder="Stream URL">
           <button class="btn sm" id="bCamReconn" type="button">Retry</button>
         </div>
 
@@ -722,9 +724,11 @@ details.cam-setup summary{cursor:pointer;font-weight:700;color:var(--gold-bright
           <ul class="sm-note" style="padding-left:18px;margin-top:6px">
             <li><strong>5V Pin → 5V / 2A–3A BEC (+)</strong> (ESP32-CAM ko WiFi streaming mein high current chahiye — 3.3V mat dein).</li>
             <li><strong>GND Pin → Common Drone GND</strong>.</li>
-            <li><strong>Firmware:</strong> Arduino IDE ka standard <code>CameraWebServer</code> (AI-Thinker ESP32-CAM) ya custom MJPEG sketch (<code>/stream</code>, <code>/capture</code>, <code>/control</code>, <code>/status</code>).</li>
+            <li><strong>Final Firmware (repo ke <code>firmware/</code> folder me):</strong>
+              <br>• FC board: <code>Drone_BLE_Only.ino</code> (BLE Nordic UART <code>ESPDrone-FC</code> — Wi-Fi OFF)
+              <br>• Camera module: <code>ESP32_CAM_FPV.ino</code> (Standalone Wi-Fi AP <code>ESP32-CAM-FPV</code> / <code>12345678</code> at <code>192.168.4.1:81/stream</code>)</li>
             <li><strong>Programming (upload time):</strong> FTDI USB-TTL se <code>U0R/U0T</code> aur upload ke waqt <code>IO0 → GND</code> jodein; run karne par <code>IO0</code> hata dein.</li>
-            <li><strong>HTTPS Note:</strong> Local <code>http://192.168.4.100</code> camera stream GitHub HTTPS page par Chrome mixed-content rule se block ho sakta hai — WiFi mode (<code>http://192.168.4.1</code>) par seedha chalta hai.</li>
+            <li><strong>Mixed-content Note:</strong> GitHub Pages (<code>https://</code>) par BLE perfectly chalta hai; <code>http://192.168.4.1:81/stream</code> dekhne ke liye local <code>index.html</code> ya browser HTTP flag / popup open karein.</li>
           </ul>
         </details>
       </div>
@@ -1066,7 +1070,7 @@ async function pumpBle(){
   if(bleQ.length&&rx&&connected&&link==='ble')pumpBle();
 }
 function sendRaw(line,isControl=false){
-  if(!connected){if(!isControl)msg('Pehle Connect BLE ya Connect WiFi dabayein.','warn');return false}
+  if(!connected){if(!isControl)msg('Pehle Connect BLE dabakar ESPDrone-FC se connect karein.','warn');return false}
   if(link==='wifi'){if(ws&&ws.readyState===1){ws.send(line);return true}return false}
   if(!rx)return false;
   enqueueBle(line,isControl);return true;
@@ -1125,20 +1129,37 @@ function closeWifi(clearWant=true){
   if(clearWant)wantWifi=false;clearTimeout(wsTimer);wsTimer=null;
   if(ws){const old=ws;ws=null;old.onopen=null;old.onmessage=null;old.onerror=null;old.onclose=null;try{old.close()}catch(_){}}
 }
+try{const sfc=localStorage.getItem('droneFcIp');if(sfc&&$('fcIp'))$('fcIp').value=sfc}catch(_){}
+function getFcIp(){
+  const raw=($('fcIp')&&$('fcIp').value||'192.168.4.1').trim().replace(/^wss?:\/\//,'').replace(/^https?:\/\//,'').replace(/[:\/].*$/,'');
+  return raw||'192.168.4.1';
+}
+if($('fcIp'))$('fcIp').addEventListener('change',()=>{
+  const ip=getFcIp();$('fcIp').value=ip;
+  try{localStorage.setItem('droneFcIp',ip)}catch(_){}
+});
 function connectWifi(isRetry=false){
   if(!isRetry&&connected&&link==='wifi'){closeWifi(true);setConn(false);msg('WiFi disconnect ho gaya.','warn');return}
-  if(location.protocol!=='http:'){msg('WiFi mode ke liye ESP-Drone WiFi se jodo aur http://192.168.4.1 kholo.','warn');return}
+  if(location.protocol==='https:'){
+    msg('HTTPS page par ws://192.168.4.1:81 block hota hai — local index.html file ya http://192.168.4.1 se kholein.','warn');
+    return;
+  }
+  const host=getFcIp();
+  try{localStorage.setItem('droneFcIp',host)}catch(_){}
   closeWifi(false);wantWifi=true;
-  const sock=new WebSocket('ws://'+location.hostname+':81/');ws=sock;
-  sock.onopen=()=>{if(ws!==sock)return;setConn(true,'wifi');msg('WiFi connected — Telemetry active.','ok')};
+  const sock=new WebSocket('ws://'+host+':81/');ws=sock;
+  sock.onopen=()=>{if(ws!==sock)return;setConn(true,'wifi');msg(`WiFi connected (${host}:81) — Drone ready.`,'ok')};
   sock.onmessage=e=>{if(ws!==sock)return;const d=String(e.data);parseIn(d.endsWith('\n')?d:(d+'\n'))};
-  sock.onerror=()=>{if(ws===sock&&!connected)msg('WiFi connection error — ESP-Drone AP check karein.','err')};
+  sock.onerror=()=>{if(ws===sock&&!connected)msg(`WiFi error (${host}:81) — Phone ko ESPDrone-FC Wi-Fi se jodein.`,'err')};
   sock.onclose=()=>{if(ws!==sock)return;ws=null;if(link==='wifi')setConn(false);if(wantWifi){clearTimeout(wsTimer);wsTimer=setTimeout(()=>connectWifi(true),1500)}};
 }
 $('bBle').addEventListener('click',connectBLE);
 $('bWifi').addEventListener('click',()=>connectWifi(false));
 const isLocal=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-if(location.protocol==='http:'&&location.hostname&&!isLocal)connectWifi(true);
+if(location.protocol==='http:'&&location.hostname&&!isLocal){
+  if($('fcIp'))$('fcIp').value=location.hostname;
+  connectWifi(true);
+}
 
 /* ===== Dual Virtual Joysticks (Fixed pointerId tracking for Android Chrome!) ===== */
 function mkPad(id,springX,springY){
@@ -1274,7 +1295,7 @@ try{
 
 function camBase(){
   const ip=$('camIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
-  return ip?`http://${ip}`:'http://192.168.4.100';
+  return ip?`http://${ip}`:'http://192.168.4.1';
 }
 function syncCamUrlFromIp(){
   const ip=$('camIp').value.trim().replace(/^https?:\/\//,'').replace(/\/.*$/,'');
@@ -1326,6 +1347,7 @@ function stopCam(clearWant=true){
   im.removeAttribute('src');im.dataset.on='0';im.dataset.srcUrl='';
   im.style.display='none';$('camPlaceholder').style.display='inline';
   $('bCam').classList.remove('on');$('bCam').textContent='Stream ON';
+  if($('bCamTop')){$('bCamTop').classList.remove('on');$('bCamTop').textContent='FPV Stream'}
   setCamBadge('','OFFLINE');syncPip();
 }
 function startCam(){
@@ -1333,7 +1355,7 @@ function startCam(){
   if(!url){msg('ESP32-CAM stream URL likho.','warn');return}
   try{localStorage.setItem('droneCamUrl',url);localStorage.setItem('droneCamIp',$('camIp').value.trim())}catch(_){}
   if(location.protocol==='https:'&&url.startsWith('http://')){
-    $('camOut').textContent='Note: HTTPS page par HTTP ESP32-CAM stream Chrome mixed-content rule se block ho sakta hai. WiFi mode (http://192.168.4.1) ya local file use karein.';
+    $('camOut').textContent='Note: HTTPS page par HTTP ESP32-CAM stream Chrome mixed-content rule se block ho sakta hai. Local index.html file ya http://192.168.4.1 use karein.';
   }
   camWant=true;clearTimeout(camRetryT);
   const im=$('camImg');
@@ -1342,10 +1364,15 @@ function startCam(){
   $('camPlaceholder').style.display='none';im.style.display='block';
   im.src=fullUrl;
   $('bCam').classList.add('on');$('bCam').textContent='Stream OFF';
+  if($('bCamTop')){$('bCamTop').classList.add('on');$('bCamTop').textContent='FPV: ON'}
   setCamBadge('connecting','CONNECTING');
   syncPip();logEv('ESP32-CAM connecting: '+url);
 }
 $('bCam').addEventListener('click',()=>{if($('camImg').dataset.on==='1'){stopCam(true);msg('ESP32-CAM band.')}else startCam()});
+if($('bCamTop'))$('bCamTop').addEventListener('click',()=>{
+  if($('camImg').dataset.on==='1'){stopCam(true);pipOn=false;syncPip();msg('ESP32-CAM band.')}
+  else{pipOn=true;startCam();msg(`ESP32-CAM FPV connecting (${$('camUrl').value.trim()})...`)}
+});
 $('bCamReconn').addEventListener('click',()=>{stopCam(false);startCam()});
 $('camImg').addEventListener('load',()=>{
   if($('camImg').dataset.on==='1'){setCamBadge('live','LIVE');$('camOut').textContent='ESP32-CAM live stream connected.';logEv('ESP32-CAM LIVE','ok')}
